@@ -1,0 +1,12 @@
+{
+  "name": "flowspace-database-project",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Đồ án cuối kì môn Cơ sở dữ liệu: FlowSpace trên PostgreSQL",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "pg": "^8.13.0"
+  }
+}

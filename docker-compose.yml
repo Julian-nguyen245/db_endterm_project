@@ -1,0 +1,17 @@
+# Postgres local cho đồ án. Lần đầu chạy, Docker tự thực thi db/schema.sql rồi db/seed.sql.
+services:
+  db:
+    image: postgres:16
+    container_name: flowspace_db
+    environment:
+      POSTGRES_USER: flowspace
+      POSTGRES_PASSWORD: flowspace
+      POSTGRES_DB: flowspace
+    ports:
+      - "5433:5432"       # cổng 5433 trên máy để không đụng Postgres có sẵn (nếu có)
+    volumes:
+      - flowspace_pgdata:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+volumes:
+  flowspace_pgdata:
