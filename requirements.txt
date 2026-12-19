@@ -1,0 +1,22 @@
+# FlowSpace - yêu cầu để chạy dự án trên máy khác
+# (Dự án dùng Node.js nên KHÔNG cần pip. File này liệt kê những gì cần có sẵn;
+#  thư viện Node được cài bằng `npm ci` theo package.json / package-lock.json.)
+
+# ---- Phần mềm cần cài sẵn ----
+node >= 18            # đã thử với 20.x; kèm npm
+docker >= 24          # cần cả lệnh `docker compose` (Compose v2); đã thử với Docker 29 / Compose 2.40
+#   hoặc, nếu không dùng Docker:
+postgresql >= 14      # đã thử với 16; cần tiện ích pgcrypto (có sẵn trong gói contrib/postgresql-contrib)
+
+# ---- Image Docker (tự tải ở lần chạy đầu, cần Internet, ~450 MB) ----
+postgres:16
+
+# ---- Thư viện Node (tự cài bằng `npm ci`) ----
+pg ^8.13.0            # đã thử với 8.23.1
+
+# ---- Cổng mạng cần trống ----
+3000/tcp              # trang web (đổi bằng biến PORT)
+5433/tcp              # PostgreSQL trong Docker (đổi ở docker-compose.yml)
+
+# ---- Trình duyệt ----
+# Chrome / Edge / Firefox / Safari bản mới

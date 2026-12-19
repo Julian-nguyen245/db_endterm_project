@@ -28,6 +28,7 @@ FlowSpace là ứng dụng quản lý tiến độ và lập kế hoạch cá nh
 database_project/
 ├── README.md                 ← file này
 ├── docker-compose.yml        ← chạy PostgreSQL 16 và tự nạp schema + dữ liệu mẫu
+├── requirements.txt          ← danh sách phần mềm và phiên bản cần có để chạy trên máy khác
 ├── package.json              ← chỉ phụ thuộc thư viện `pg`
 ├── server.js                 ← server Node nhỏ: phục vụ trang web và API nối vào Postgres
 ├── db/
@@ -45,8 +46,39 @@ database_project/
 
 ## Yêu cầu
 
-- **Node.js 18 trở lên** (đã thử với Node 20).
-- **Docker** (cách đơn giản nhất để có PostgreSQL), hoặc PostgreSQL 14+ cài sẵn trên máy (xem mục "Chạy không cần Docker").
+Danh sách đầy đủ (kèm phiên bản đã thử) nằm trong [`requirements.txt`](requirements.txt). Tóm tắt:
+
+| Cần có | Phiên bản | Kiểm tra |
+|---|---|---|
+| Node.js (kèm npm) | 18 trở lên (đã thử 20) | `node -v` |
+| Docker với Compose v2 | 24 trở lên (đã thử 29) | `docker compose version` |
+| Cổng trống | 3000 (web), 5433 (Postgres) | |
+| Internet | lần đầu, để tải image `postgres:16` (~450 MB) và gói `pg` | |
+
+Nếu không dùng Docker, thay Docker bằng PostgreSQL 14 trở lên có `pgcrypto` (xem "Chạy không cần Docker"). Dự án dùng Node.js nên không cần `pip install`; `requirements.txt` chỉ để liệt kê yêu cầu.
+
+## Chạy trên máy khác
+
+1. **Chép dự án sang máy mới**: nén cả thư mục `database_project`, **bỏ qua `node_modules/`** (nặng và tự cài lại được). Cần giữ `package-lock.json` để cài đúng phiên bản.
+2. **Cài phần mềm** ở bảng trên (Docker Desktop trên Windows/macOS, Docker Engine trên Linux) và bảo đảm Docker đang chạy.
+3. **Cài thư viện**: `npm ci` (cài đúng theo `package-lock.json`; dùng `npm install` cũng được).
+4. Làm tiếp từ **Bước 1** của "Hướng dẫn chạy" bên dưới. Máy mới chưa có volume dữ liệu nên Postgres tự nạp `schema.sql` và `seed.sql` ở lần đầu.
+
+Ghi chú theo hệ điều hành:
+
+- **Windows (PowerShell):** `<` không dùng được để đưa file vào lệnh. Thay `docker exec -i ... < db/queries.sql` bằng `Get-Content db/queries.sql | docker exec -i flowspace_db psql -U flowspace -d flowspace`. Phần còn lại giữ nguyên. Với lệnh `pg_dump ... > file.sql`, PowerShell ghi file UTF-16; dùng `cmd` hoặc thêm `| Set-Content -Encoding utf8 file.sql`.
+- **Linux:** nếu gặp `permission denied` với Docker, chạy lệnh với `sudo` hoặc thêm user vào nhóm `docker`.
+- **macOS:** mở Docker Desktop trước khi chạy `docker compose up -d`.
+
+Lỗi thường gặp:
+
+| Triệu chứng | Cách xử lý |
+|---|---|
+| `port is already allocated` (5433) hoặc `EADDRINUSE` (3000) | Cổng đang bị chiếm. Đổi `5433:5432` trong `docker-compose.yml` (và `DATABASE_URL` cho khớp), hoặc chạy `PORT=3001 npm start` |
+| Web báo `ECONNREFUSED` / "Lỗi máy chủ" | Database chưa sẵn sàng hoặc chưa bật. Chạy `docker compose up -d`, đợi `pg_isready` báo "accepting connections" rồi tải lại trang |
+| Đăng nhập báo sai mật khẩu với tài khoản mẫu | Database chưa nạp `seed.sql`. Chạy `docker compose down -v && docker compose up -d` để nạp lại |
+| Sửa `schema.sql`/`seed.sql` nhưng không thấy đổi | Docker chỉ nạp file ở lần tạo volume đầu tiên; chạy `docker compose down -v && docker compose up -d` |
+| `docker: unknown command: docker compose` | Docker quá cũ hoặc thiếu Compose v2; cập nhật Docker |
 
 ## Hướng dẫn chạy
 
