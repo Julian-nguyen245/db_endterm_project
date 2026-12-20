@@ -165,9 +165,13 @@ const catSelect = (sel) => fld('Category', `<select class="input" name="category
 
 // ---------- Timetable ----------
 function viewTimetable(v) {
-  const d = state.data, hh = 44, h0 = d.me.work_start_hour, h1 = d.me.work_end_hour;
+  const d = state.data, hh = 44;
   const days = Array.from({ length: 7 }, (_, i) => addDays(state.weekOf, i));
   const weekEnd = days[6];
+  // Khung giờ mặc định là giờ làm việc của user; nới rộng ra nếu tuần này có block nằm ngoài khung để block không bị ẩn.
+  const weekItems = [...d.events.filter((e) => e.date >= days[0] && e.date <= weekEnd), ...d.fixed.filter((f) => f.start_week <= days[0])];
+  const h0 = Math.min(d.me.work_start_hour, ...weekItems.map((e) => Math.floor(toMin(e.start_time) / 60)));
+  const h1 = Math.max(d.me.work_end_hour, ...weekItems.map((e) => Math.ceil(toMin(e.end_time) / 60)));
   const label = `${parseYmd(days[0]).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} – ${parseYmd(weekEnd).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`;
   const due = d.tasks.filter((t) => !t.completed && t.deadline && t.deadline >= days[0] && t.deadline <= weekEnd);
   const blocks = (i) => {
@@ -255,7 +259,7 @@ function viewTasks(v) {
           ${t.actual_minutes || t.estimated_minutes ? `<span>${fmtMin(t.actual_minutes)}${t.estimated_minutes ? ' / ' + fmtMin(t.estimated_minutes) : ''}</span>` : ''}
         </div></div>
       ${ds ? `<span class="chip ${ds.late ? 'late' : ''}">${ds.label} · ${shortDate(t.deadline).split(',')[0]}</span>` : ''}
-      <button class="btn ghost" data-log="${t.id}">Log time</button><button class="btn ghost" data-edit="${t.id}">Edit</button></div>`;
+      <button class="btn ghost" data-log="${t.id}">Log time</button>${d.sessions.some((s) => s.task_id === t.id) ? `<button class="btn ghost" data-hist="${t.id}">Sessions</button>` : ''}<button class="btn ghost" data-edit="${t.id}">Edit</button></div>`;
   };
   const dueOnly = open.filter((t) => !t.date).sort((a, b) => a.deadline.localeCompare(b.deadline));
   const dates = [...new Set(open.filter((t) => t.date).map((t) => t.date))].sort();
@@ -270,6 +274,7 @@ function viewTasks(v) {
   $('#showdone').onchange = (e) => { state.showDone = e.target.checked; render(); };
   v.querySelectorAll('[data-edit]').forEach((b) => (b.onclick = () => taskModal(d.tasks.find((t) => t.id === b.dataset.edit))));
   v.querySelectorAll('[data-log]').forEach((b) => (b.onclick = () => logModal({ task: d.tasks.find((t) => t.id === b.dataset.log) })));
+  v.querySelectorAll('[data-hist]').forEach((b) => (b.onclick = () => historyModal({ task: d.tasks.find((t) => t.id === b.dataset.hist) })));
   v.querySelectorAll('[data-done]').forEach((c) => (c.onchange = guard(async () => { await api('PATCH', `tasks/${c.dataset.done}`, { completed: c.checked }); await load(); })));
 }
 
@@ -355,7 +360,7 @@ function viewGoals(v) {
   v.querySelectorAll('[data-edit]').forEach((b) => (b.onclick = () => goalModal(d.goals.find((g) => g.id === b.dataset.edit))));
   v.querySelectorAll('[data-log]').forEach((b) => (b.onclick = () => logModal({ goal: d.goals.find((g) => g.id === b.dataset.log) })));
   v.querySelectorAll('[data-sub]').forEach((b) => (b.onclick = () => goalModal(null, b.dataset.sub)));
-  v.querySelectorAll('[data-hist]').forEach((b) => (b.onclick = () => historyModal(d.goals.find((g) => g.id === b.dataset.hist))));
+  v.querySelectorAll('[data-hist]').forEach((b) => (b.onclick = () => historyModal({ goal: d.goals.find((g) => g.id === b.dataset.hist) })));
 }
 
 function goalModal(g, parentId) {
@@ -382,17 +387,23 @@ function goalModal(g, parentId) {
   });
 }
 
-function historyModal(g) {
-  const d = state.data, ids = [g.id, ...d.goals.filter((x) => x.parent_goal_id === g.id).map((x) => x.id)];
-  const list = d.sessions.filter((s) => ids.includes(s.progress_task_id));
-  const nameOf = (id) => d.goals.find((x) => x.id === id)?.title;
+// Danh sách session của một goal (gộp cả mục tiêu con) hoặc của một task.
+function historyModal({ goal, task }) {
+  const d = state.data, item = goal || task;
+  const ids = goal ? [goal.id, ...d.goals.filter((x) => x.parent_goal_id === goal.id).map((x) => x.id)] : [];
+  const list = d.sessions.filter((s) => (goal ? ids.includes(s.progress_task_id) : s.task_id === task.id));
+  const goalName = (id) => d.goals.find((x) => x.id === id)?.title;
+  // Với goal: ghi tên mục tiêu con nếu session thuộc mục tiêu con. Với task: ghi tên goal mà session gắn vào.
+  const extra = (s) => (goal ? (s.progress_task_id !== goal.id ? goalName(s.progress_task_id) : '') : (s.progress_task_id ? goalName(s.progress_task_id) : ''));
   openModal({
-    title: `Sessions · ${g.title}`, noSubmit: true,
-    html: list.length ? `<div class="stack" style="gap:6px">${list.map((s) => `<div class="row"><div class="grow"><div>${esc(s.title)}</div><div class="small muted">${new Date(s.start_time).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}${s.progress_task_id !== g.id ? ' · ' + esc(nameOf(s.progress_task_id)) : ''}${s.note ? ' · ' + esc(s.note) : ''}</div></div><b>${fmtMin(s.duration_minutes)}</b><button type="button" class="btn ghost danger" data-del="${s.id}">Delete</button></div>`).join('')}</div>` : '<p class="muted">No sessions logged yet.</p>',
+    title: `Sessions · ${item.title}`, noSubmit: true,
+    html: list.length ? `<div class="stack" style="gap:6px">${list.map((s) => `<div class="row"><div class="grow"><div>${esc(s.title)}</div><div class="small muted">${new Date(s.start_time).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}${extra(s) ? ' · ' + esc(extra(s)) : ''}${s.note ? ' · ' + esc(s.note) : ''}</div></div><b>${fmtMin(s.duration_minutes)}</b><button type="button" class="btn ghost danger" data-del="${s.id}">Delete</button></div>`).join('')}</div>` : '<p class="muted">No sessions logged yet.</p>',
     onOpen(form, close) {
       form.querySelectorAll('[data-del]').forEach((b) => (b.onclick = guard(async () => {
         if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sure?'; return; }
-        await api('DELETE', `sessions/${b.dataset.del}`); close(); await load(); historyModal(state.data.goals.find((x) => x.id === g.id));
+        await api('DELETE', `sessions/${b.dataset.del}`); close(); await load();
+        const again = goal ? { goal: state.data.goals.find((x) => x.id === goal.id) } : { task: state.data.tasks.find((x) => x.id === task.id) };
+        if (again.goal || again.task) historyModal(again);
       })));
     },
   });

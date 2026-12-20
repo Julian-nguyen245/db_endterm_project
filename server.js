@@ -52,6 +52,30 @@ const RESOURCES = {
   },
 };
 
+// Thông báo dễ đọc cho từng ràng buộc. Không dùng e.detail của Postgres: nó in nguyên dòng dữ liệu
+// ("Failing row contains ..."), với bảng users là lộ cả password_hash.
+const CONSTRAINT_MSG = {
+  tasks_needs_date_or_deadline: 'Task cần có ngày dự kiến hoặc hạn chót',
+  tasks_priority_check: 'Độ ưu tiên chỉ nhận low, medium hoặc high',
+  tasks_estimated_minutes_check: 'Thời gian ước tính phải lớn hơn 0',
+  progress_tasks_target_minutes_check: 'Mục tiêu tổng giờ phải lớn hơn 0',
+  progress_tasks_weekly_target_minutes_check: 'Mục tiêu giờ mỗi tuần phải lớn hơn 0',
+  progress_tasks_duration_days_check: 'Số ngày phải lớn hơn 0',
+  calendar_events_check: 'Giờ kết thúc phải sau giờ bắt đầu',
+  fixed_schedule_items_check: 'Giờ kết thúc phải sau giờ bắt đầu',
+  fixed_schedule_items_day_of_week_check: 'Thứ trong tuần phải từ 0 (Thứ Hai) đến 6 (Chủ Nhật)',
+  time_sessions_duration_minutes_check: 'Số phút phải lớn hơn 0',
+  users_theme_check: 'Giao diện chỉ nhận light hoặc dark',
+  users_username_key: 'Tên đăng nhập đã tồn tại',
+};
+
+function pgErrorMessage(e) {
+  if (CONSTRAINT_MSG[e.constraint]) return CONSTRAINT_MSG[e.constraint];
+  if (e.code === '23502') return `Thiếu giá trị cho cột ${e.column}`;
+  if (e.code.startsWith('23')) return `Dữ liệu vi phạm ràng buộc ${e.constraint || ''}`.trim();
+  return e.message; // 22xxx (sai kiểu dữ liệu): thông báo chỉ chứa giá trị client gửi lên
+}
+
 class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
@@ -64,9 +88,11 @@ function send(res, status, body) {
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
-    let raw = '';
-    req.on('data', (c) => { raw += c; if (raw.length > 1e6) { reject(new HttpError(413, 'Dữ liệu quá lớn')); req.destroy(); } });
+    // Quá 1 MB thì bỏ qua phần còn lại và báo lỗi khi đọc xong (không ngắt kết nối, để client nhận được 413).
+    let raw = '', tooBig = false;
+    req.on('data', (c) => { if (tooBig) return; raw += c; if (raw.length > 1e6) { tooBig = true; raw = ''; } });
     req.on('end', () => {
+      if (tooBig) return reject(new HttpError(413, 'Dữ liệu quá lớn'));
       if (!raw) return resolve({});
       try { resolve(JSON.parse(raw)); } catch { reject(new HttpError(400, 'JSON không hợp lệ')); }
     });
@@ -89,12 +115,16 @@ async function createSession(userId) {
   return token;
 }
 
-// Lấy các cột hợp lệ từ body; '' -> null (trừ title/content).
+// Lấy các cột hợp lệ từ body; '' -> null (trừ content). title được cắt khoảng trắng và không được rỗng.
 function pickFields(res, body, partial) {
   const out = {};
   for (const c of res.cols) {
     if (!(c in body)) continue;
     let v = body[c];
+    if (c === 'title') {
+      v = String(v ?? '').trim();
+      if (!v) throw new HttpError(400, 'Cần có tiêu đề');
+    }
     if (v === '' && c !== 'content') v = null;
     out[c] = v;
   }
@@ -149,8 +179,10 @@ async function handleApi(req, res, url) {
   }
   if (first === 'me' && method === 'PATCH') {
     const b = await readBody(req);
+    const name = 'display_name' in b ? String(b.display_name ?? '').trim() : null;
+    if (name === '') throw new HttpError(400, 'Tên hiển thị không được để trống');
     if (b.theme) await pool.query('update users set theme = $1 where id = $2', [b.theme, user.id]);
-    if (b.display_name) await pool.query('update users set display_name = $1 where id = $2', [String(b.display_name).trim(), user.id]);
+    if (name) await pool.query('update users set display_name = $1 where id = $2', [name, user.id]);
     return send(res, 200, { ok: true });
   }
   if (first === 'bootstrap' && method === 'GET') {
@@ -239,7 +271,7 @@ http.createServer(async (req, res) => {
   } catch (e) {
     if (e instanceof HttpError) return send(res, e.status, { error: e.message });
     // Lỗi từ Postgres (vi phạm CHECK, kiểu dữ liệu sai...) -> 400 kèm thông báo
-    if (e && e.code && /^(22|23)/.test(e.code)) return send(res, 400, { error: e.detail || e.message });
+    if (e && e.code && /^(22|23)/.test(e.code)) return send(res, 400, { error: pgErrorMessage(e) });
     console.error(e);
     send(res, 500, { error: 'Lỗi máy chủ: ' + e.message });
   }
