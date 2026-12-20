@@ -1,0 +1,88 @@
+FLOWSPACE - CÁC LỖI ĐÃ TÌM VÀ ĐÃ SỬA
+Ngày: 20/12/2026
+
+Tóm tắt: đã test toàn bộ API (đăng ký/đăng nhập, cô lập dữ liệu giữa các user, ràng buộc CHECK, 3 nhóm trigger, mục tiêu con) và sửa 6 lỗi. Không đổi database
+(schema.sql, seed.sql không sửa), nên KHÔNG cần nạp lại DB.
+File đã sửa: server.js, public/app.js.
+
+Sau khi lấy code mới: tắt server (Ctrl+C), chạy lại `npm start`, rồi tải lại trang (F5).
+
+======================================================================
+PHẦN ĐÃ TEST VÀ CHẠY ĐÚNG (không sửa)
+======================================================================
+- Đăng ký: chặn username sai định dạng, trùng tên (kể cả khác hoa/thường), mật khẩu dưới 4 ký tự. Đăng nhập sai mật khẩu bị từ chối. Token sau khi logout không dùng được nữa.
+- Cô lập dữ liệu: user A không sửa/xóa được dữ liệu của user B, và không gắn được goal/task/session của mình vào goal/task của B.
+- Trigger trg_time_sessions_sync: actual_minutes luôn đúng khi thêm, sửa số phút, chuyển session sang goal khác, xóa session, xóa goal hoặc xóa task đang có session (khóa ngoại tự về NULL).
+- Trigger trg_tasks_completed_at: ghi completed_at khi tick, về null khi bỏ tick.
+- 3 trigger trg_*_updated: updated_at của goal, task, note đổi sau mỗi lần sửa.
+- Mục tiêu con: chặn tự làm con của chính nó, chặn cấp con thứ 2, chặn goal đang có con trở thành con của goal khác.
+
+======================================================================
+CÁC LỖI ĐÃ SỬA
+======================================================================
+
+[1] (Nặng) Thông báo lỗi ràng buộc khó đọc và lộ password_hash
+  Lỗi:  Khi dữ liệu vi phạm CHECK, server trả nguyên e.detail của Postgres: "Failing row contains (...)", tức in cả dòng dữ liệu. Với bảng users (ví dụ gửi theme = "blue"), thông báo này chứa luôn password_hash.
+  Sửa:  server.js - thêm bảng CONSTRAINT_MSG và hàm pgErrorMessage(): mỗi ràng buộc có một thông báo tiếng Việt dễ hiểu. Ràng buộc chưa có trong bảng thì báo "Dữ liệu vi phạm ràng buộc <tên>", không in dữ liệu. Đã thử đủ 11 ràng buộc, tên đều khớp với database. Nếu thêm CHECK mới vào schema.sql thì nên thêm một dòng vào CONSTRAINT_MSG.
+
+[2] Đổi tên hiển thị thành toàn dấu cách thì lưu thành chuỗi rỗng
+  Sửa:  server.js - route PATCH /api/me: cắt khoảng trắng ở display_name, nếu rỗng thì trả lỗi 400 "Tên hiển thị không được để trống" (khi đó theme gửi kèm cũng không bị lưu).
+
+[3] Tiêu đề chỉ có dấu cách vẫn được lưu (goal, task, block lịch, session, note)
+  Sửa:  server.js - hàm pickFields(): tiêu đề được cắt khoảng trắng trước khi lưu; nếu rỗng thì trả lỗi 400 "Cần có tiêu đề". Áp dụng cho cả tạo mới lẫn sửa. Nội dung note (content) giữ nguyên như cũ.
+
+[4] Gửi dữ liệu lớn hơn 1 MB thì server ngắt kết nối, client không nhận được lỗi
+  Sửa:  server.js - hàm readBody(): quá 1 MB thì bỏ qua phần còn lại, đọc xong mới trả lỗi 413 "Dữ liệu quá lớn".
+
+[5] Session chỉ gắn với task (không gắn goal) không xem hay xóa được ở đâu
+  Lỗi:  Danh sách session chỉ mở được từ nút "Sessions" của goal.
+  Sửa:  public/app.js - historyModal() giờ nhận cả goal lẫn task. Mỗi dòng task có session hiện thêm nút "Sessions".
+  Còn lại: session mất cả goal lẫn task (vì cả hai đã bị xóa) vẫn không hiện ở đâu.
+
+[6] Block lịch nằm ngoài khung 7h-22h bị ẩn, không thấy và không sửa được
+  Sửa:  public/app.js - viewTimetable(): khung giờ mặc định vẫn là giờ làm việc của user (7h-22h), nhưng tự nới ra nếu tuần đang xem có block sớm hơn hoặc muộn hơn.
+
+======================================================================
+CÁCH XEM CÁC THAY ĐỔI TRÊN APP (http://localhost:3000)
+======================================================================
+Đăng nhập tài khoản mẫu "an" (mật khẩu 123456) hoặc tài khoản của bạn.
+
+Lỗi [1] - thông báo lỗi dễ đọc
+  1. Vào Tasks > New task, giữ chế độ "Scheduled".
+  2. Xóa trống ô Date, nhập Title bất kỳ, bấm Save.
+  3. Thấy: "Task cần có ngày dự kiến hoặc hạn chót".
+     (Trước đây: "Failing row contains (...)".)
+  4. Vào Timetable > New block, đặt Start 10:00, End 09:00, bấm Save.
+  5. Thấy: "Giờ kết thúc phải sau giờ bắt đầu".
+
+Lỗi [3] - tiêu đề toàn dấu cách
+  1. Vào Notes > New note, ô Title chỉ gõ vài dấu cách, bấm Save.
+  2. Thấy: "Cần có tiêu đề", note không được tạo.
+     (Trước đây note được tạo với tiêu đề trống.)
+
+Lỗi [5] - nút Sessions ở task
+  1. Vào Tasks, chọn một task, bấm "Log time".
+  2. Ở ô Goal chọn "None", giữ Task là task đó, bấm Save.
+  3. Dòng task đó hiện thêm nút "Sessions" (giữa "Log time" và "Edit").
+  4. Bấm "Sessions": thấy session vừa ghi.
+  5. Bấm Delete, rồi bấm "Sure?": session biến mất, số phút của task về như
+     cũ. Nếu task không còn session nào thì nút "Sessions" cũng mất.
+  6. Vào Goals, bấm "Sessions" của một goal: vẫn chạy như trước.
+
+Lỗi [6] - block ngoài giờ làm việc
+  1. Vào Timetable > New block > "One-time", chọn một ngày trong tuần đang
+     xem, Start 05:00, End 06:00, bấm Save.
+  2. Lưới giờ bắt đầu từ 05:00 và thấy block này.
+     (Trước đây lưới bắt đầu từ 07:00 và block bị ẩn.)
+  3. Tạo thêm block 22:30 - 23:30: lưới kéo dài tới 24:00.
+  4. Chuyển sang tuần không có block nào như vậy: lưới trở lại 07:00 - 22:00.
+  5. Xóa 2 block thử nghiệm: bấm vào block > Delete > bấm lần nữa để xác nhận.
+
+Lỗi [2] và [4] - chỉ thấy qua API
+
+======================================================================
+GHI CHÚ, CHƯA SỬA (không nghiêm trọng)
+======================================================================
+- Bảng auth_sessions không bao giờ được dọn và token không có hạn dùng.
+- Khi ghi thời gian (Log time) có thể chọn một task và một goal không liên quan đến nhau.
+- Khi đóng hộp thoại bằng nút Cancel, sự kiện phím Escape chưa được gỡ. Hiện chưa thấy gây lỗi.
