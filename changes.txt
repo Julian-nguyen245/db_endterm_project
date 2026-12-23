@@ -1,9 +1,9 @@
 FLOWSPACE - CÁC LỖI ĐÃ TÌM VÀ ĐÃ SỬA
 Ngày: 20/12/2026
 
-Tóm tắt: đã test toàn bộ API (đăng ký/đăng nhập, cô lập dữ liệu giữa các user, ràng buộc CHECK, 3 nhóm trigger, mục tiêu con) và sửa 6 lỗi. Không đổi database
+Tóm tắt: đã test toàn bộ API (đăng ký/đăng nhập, cô lập dữ liệu giữa các user, ràng buộc CHECK, 3 nhóm trigger, mục tiêu con) và sửa 9 lỗi ([7]-[9] bổ sung ngày 23/12/2026). Không đổi database
 (schema.sql, seed.sql không sửa), nên KHÔNG cần nạp lại DB.
-File đã sửa: server.js, public/app.js.
+File đã sửa: server.js, public/app.js. Có thêm 2 tính năng mới (xem mục TÍNH NĂNG MỚI).
 
 Sau khi lấy code mới: tắt server (Ctrl+C), chạy lại `npm start`, rồi tải lại trang (F5).
 
@@ -23,7 +23,7 @@ CÁC LỖI ĐÃ SỬA
 
 [1] (Nặng) Thông báo lỗi ràng buộc khó đọc và lộ password_hash
   Lỗi:  Khi dữ liệu vi phạm CHECK, server trả nguyên e.detail của Postgres: "Failing row contains (...)", tức in cả dòng dữ liệu. Với bảng users (ví dụ gửi theme = "blue"), thông báo này chứa luôn password_hash.
-  Sửa:  server.js - thêm bảng CONSTRAINT_MSG và hàm pgErrorMessage(): mỗi ràng buộc có một thông báo tiếng Việt dễ hiểu. Ràng buộc chưa có trong bảng thì báo "Dữ liệu vi phạm ràng buộc <tên>", không in dữ liệu. Đã thử đủ 11 ràng buộc, tên đều khớp với database. Nếu thêm CHECK mới vào schema.sql thì nên thêm một dòng vào CONSTRAINT_MSG.
+  Sửa:  server.js - thêm bảng CONSTRAINT_MSG và hàm pgErrorMessage(): mỗi ràng buộc có một thông báo tiếng Việt dễ hiểu. Ràng buộc chưa có trong bảng thì báo "Dữ liệu vi phạm ràng buộc <tên>", không in dữ liệu. 11 ràng buộc CHECK, tên đều khớp với database. Nếu thêm CHECK mới vào schema.sql thì nên thêm một dòng vào CONSTRAINT_MSG.
 
 [2] Đổi tên hiển thị thành toàn dấu cách thì lưu thành chuỗi rỗng
   Sửa:  server.js - route PATCH /api/me: cắt khoảng trắng ở display_name, nếu rỗng thì trả lỗi 400 "Tên hiển thị không được để trống" (khi đó theme gửi kèm cũng không bị lưu).
@@ -41,6 +41,18 @@ CÁC LỖI ĐÃ SỬA
 
 [6] Block lịch nằm ngoài khung 7h-22h bị ẩn, không thấy và không sửa được
   Sửa:  public/app.js - viewTimetable(): khung giờ mặc định vẫn là giờ làm việc của user (7h-22h), nhưng tự nới ra nếu tuần đang xem có block sớm hơn hoặc muộn hơn.
+
+[7] (Nặng) Sửa task có cả ngày dự kiến lẫn hạn chót thì mất hạn chót
+  Lỗi:  taskModal() chọn chế độ theo date (`!t.date`), nên task có cả date và deadline mở ở chế độ "Scheduled"; bấm Save (dù chỉ đổi Priority) sẽ gửi deadline rỗng và xóa mất hạn chót. Ví dụ task "Viết schema.sql" của an.
+  Sửa:  public/app.js - taskModal(): chọn chế độ theo deadline (`!!t.deadline`). Task có deadline mở ở "Due by", ô "Plan to do on" đã điền sẵn ngày dự kiến nên Save giữ nguyên cả hai.
+
+[8] Tag nhập dạng "# csdl" hoặc "##csdl" bị lưu sai
+  Lỗi:  "# csdl" lưu thành " csdl" (thừa dấu cách đầu), "##csdl" hiện thành "##csdl".
+  Sửa:  public/app.js - noteModal(): bỏ mọi dấu # và khoảng trắng ở đầu mỗi tag rồi mới cắt khoảng trắng.
+
+[9] Block lặp tuần: xóa trống ô "Repeats from week of" thì ra lỗi tiếng Anh của Postgres
+  Lỗi:  mondayOf('') tạo ra "NaN-NaN-NaN", server báo: invalid input syntax for type date: "NaN-NaN-NaN".
+  Sửa:  public/app.js - blockModal(): chặn trước khi gửi, báo "Cần chọn tuần bắt đầu lặp". Không dùng thuộc tính required vì ô này nằm trong phần bị ẩn khi chọn "One-time": ô required bị ẩn mà trống thì trình duyệt chặn Save mà không hiện thông báo. (Ô Date của block một lần để trống thì server đã báo tiếng Việt "Thiếu giá trị cho cột date".)
 
 ======================================================================
 CÁCH XEM CÁC THAY ĐỔI TRÊN APP (http://localhost:3000)
@@ -78,7 +90,44 @@ Lỗi [6] - block ngoài giờ làm việc
   4. Chuyển sang tuần không có block nào như vậy: lưới trở lại 07:00 - 22:00.
   5. Xóa 2 block thử nghiệm: bấm vào block > Delete > bấm lần nữa để xác nhận.
 
+Lỗi [7] - sửa task không mất hạn chót
+  1. Vào Tasks, bấm Edit ở task "Viết schema.sql" (hoặc task bất kỳ có cả ngày dự kiến lẫn hạn chót).
+  2. Modal mở ở chế độ "Due by", có ô Deadline và "Plan to do on" đã điền sẵn.
+  3. Đổi Priority, bấm Save.
+  4. Task vẫn hiện chip hạn chót (ví dụ "2d left").
+     (Trước đây modal mở ở "Scheduled" và Save xong thì mất hạn chót.)
+
+Lỗi [8] - tag
+  1. Vào Notes > New note, Title bất kỳ, Tags gõ: # csdl, ##db
+  2. Bấm Save: note hiện 2 tag #csdl và #db.
+
+Lỗi [9] - block lặp tuần
+  1. Vào Timetable > New block > "Repeats weekly".
+  2. Xóa trống ô "Repeats from week of", bấm Save.
+  3. Thấy: "Cần chọn tuần bắt đầu lặp".
+     (Trước đây: invalid input syntax for type date: "NaN-NaN-NaN".)
+
 Lỗi [2] và [4] - chỉ thấy qua API
+
+======================================================================
+TÍNH NĂNG MỚI (thêm ngày 23/12/2026, không đổi database)
+======================================================================
+
+[A] Hiện mật khẩu
+  public/app.js - thêm ô tick "Show password" ở màn hình đăng nhập, tạo tài khoản và hộp thoại xóa tài khoản.
+  Cách xem: ở màn hình đăng nhập, gõ mật khẩu rồi tick "Show password": mật khẩu hiện ra; bỏ tick thì ẩn lại.
+
+[B] Xóa tài khoản
+  server.js - thêm route DELETE /api/me: phải gửi đúng mật khẩu (so bằng crypt như khi đăng nhập), sai thì báo "Mật khẩu không đúng".
+    Chỉ chạy một câu `delete from users where id = ...`. Mọi bảng đều có user_id ... ON DELETE CASCADE nên Postgres tự xóa luôn goal, task, block lịch, session, note và token đăng nhập của user. Đây là ví dụ demo CASCADE khi báo cáo.
+  public/app.js - trang Users có nút "Delete my account" (hàm deleteAccountModal()).
+  Đã test qua API: tài khoản có đủ goal/task/session/note/block; sai mật khẩu hoặc thiếu mật khẩu bị từ chối; xóa xong token cũ hết hiệu lực, không đăng nhập lại được, tài khoản biến mất khỏi trang Users.
+  Cách xem:
+    1. Tạo tài khoản mới (KHÔNG dùng an/binh, xóa rồi phải nạp lại seed.sql), thêm vài task, note.
+    2. Vào Users, thấy tài khoản mới có số liệu. Bấm "Delete my account".
+    3. Nhập sai mật khẩu, bấm "Delete account": thấy "Mật khẩu không đúng".
+    4. Nhập đúng mật khẩu: app về màn hình đăng nhập, hiện "Account deleted".
+    5. Đăng nhập lại tài khoản đó: báo sai tên đăng nhập hoặc mật khẩu. Đăng nhập an, vào Users: không còn tài khoản vừa xóa.
 
 ======================================================================
 GHI CHÚ, CHƯA SỬA (không nghiêm trọng)
@@ -86,3 +135,7 @@ GHI CHÚ, CHƯA SỬA (không nghiêm trọng)
 - Bảng auth_sessions không bao giờ được dọn và token không có hạn dùng.
 - Khi ghi thời gian (Log time) có thể chọn một task và một goal không liên quan đến nhau.
 - Khi đóng hộp thoại bằng nút Cancel, sự kiện phím Escape chưa được gỡ. Hiện chưa thấy gây lỗi.
+- Gửi body JSON là null hoặc một số (chỉ khi gọi API bằng tay) thì server trả 500 thay vì 400.
+- Bấm Save hai lần thật nhanh có thể tạo hai bản ghi giống nhau (nút Save không bị khóa khi đang gửi).
+- Trên Timetable, các block trùng giờ trong cùng một ngày đè lên nhau (block nằm dưới có thể bị khuất chữ hoặc không bấm chọn để sửa/xóa được).
+- Trong server.js, hàm checkParentGoal() khi PATCH goal chưa lọc user_id theo selfId (chỉ khi gọi API trực tiếp bằng UUID goal của user khác mà goal đó đang có mục tiêu con thì server trả 400 thay vì 404; vẫn không sửa được dữ liệu của user khác vì câu UPDATE có lọc user_id).

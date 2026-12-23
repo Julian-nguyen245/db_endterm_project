@@ -185,6 +185,15 @@ async function handleApi(req, res, url) {
     if (name) await pool.query('update users set display_name = $1 where id = $2', [name, user.id]);
     return send(res, 200, { ok: true });
   }
+  // Xóa tài khoản: phải nhập đúng mật khẩu. Mọi bảng có user_id ... on delete cascade,
+  // nên một câu delete này xóa luôn goal, task, lịch, session, note và token đăng nhập của user.
+  if (first === 'me' && method === 'DELETE') {
+    const b = await readBody(req);
+    const { rowCount } = await pool.query(
+      'delete from users where id = $1 and password_hash = crypt($2, password_hash)', [user.id, String(b.password || '')]);
+    if (!rowCount) throw new HttpError(400, 'Mật khẩu không đúng');
+    return send(res, 200, { ok: true });
+  }
   if (first === 'bootstrap' && method === 'GET') {
     const data = { me: (await pool.query('select id, username, display_name, theme, work_start_hour, work_end_hour from users where id = $1', [user.id])).rows[0] };
     for (const [name, r] of Object.entries(RESOURCES)) {

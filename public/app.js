@@ -80,12 +80,14 @@ function renderAuth(mode = 'login') {
         ${mode === 'register' ? '<label class="field">Display name<input class="input" name="display_name" autocomplete="name"></label>' : ''}
         <label class="field">Username<input class="input" name="username" required autocomplete="username" autocapitalize="none"></label>
         <label class="field">Password<input class="input" type="password" name="password" required autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}"></label>
+        <label class="row small secondary"><input type="checkbox" id="showpw"> Show password</label>
         <div class="err" id="auth-err"></div>
         <button class="btn primary">${mode === 'login' ? 'Sign in' : 'Create account'}</button>
       </form>
       <div class="hint">Demo accounts: <code>an</code> and <code>binh</code>, password <code>123456</code>. Each account sees only its own data.</div>
     </div></div>`;
   app.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => renderAuth(b.dataset.mode)));
+  $('#showpw').onchange = (e) => { $('#auth-form').password.type = e.target.checked ? 'text' : 'password'; };
   $('#auth-form').onsubmit = async (e) => {
     e.preventDefault();
     const body = Object.fromEntries(new FormData(e.target));
@@ -235,6 +237,7 @@ function blockModal(item, kind) {
     },
     async onSubmit(f) {
       const body = { title: f.title, start_time: f.start_time, end_time: f.end_time, category: f.category, color: f.color };
+      if (f.kind === 'fixed' && !f.start_week) throw new Error('Cần chọn tuần bắt đầu lặp');
       if (f.kind === 'fixed') Object.assign(body, { day_of_week: +f.day_of_week, start_week: mondayOf(f.start_week) });
       else Object.assign(body, { date: f.date, task_id: f.task_id });
       const res = f.kind === 'fixed' ? 'fixed' : 'events';
@@ -280,7 +283,7 @@ function viewTasks(v) {
 
 function taskModal(t, preset = {}) {
   const d = state.data, isNew = !t;
-  const dueMode = t ? !t.date : !!preset.dueBy;
+  const dueMode = t ? !!t.deadline : !!preset.dueBy; // task có deadline mở ở chế độ "Due by" để Save không xóa mất deadline
   openModal({
     title: isNew ? 'New task' : 'Edit task',
     html: `<div class="stack">
@@ -429,7 +432,7 @@ function noteModal(n) {
       ${fld('Tags (comma separated)', inp('tags', (n?.tags || []).join(', ')))}
       <label class="row"><input type="checkbox" name="pinned" class="chk" ${n?.pinned ? 'checked' : ''}> Pin to top</label></div>`,
     async onSubmit(f) {
-      const body = { title: f.title, content: f.content, pinned: f.pinned === 'on', tags: f.tags.split(',').map((x) => x.trim().replace(/^#/, '')).filter(Boolean) };
+      const body = { title: f.title, content: f.content, pinned: f.pinned === 'on', tags: f.tags.split(',').map((x) => x.replace(/^[\s#]+/, '').trim()).filter(Boolean) };
       if (isNew) await api('POST', 'notes', body); else await api('PATCH', `notes/${n.id}`, body);
     },
     onDelete: isNew ? null : () => api('DELETE', `notes/${n.id}`),
@@ -442,7 +445,28 @@ async function viewUsers(v) {
   const users = await api('GET', 'users').catch((e) => { toast(e.message, true); return []; });
   v.innerHTML = `<p class="secondary" style="margin-bottom:16px;max-width:60ch">Every account is a row in the <code>users</code> table. You only ever see your own goals, tasks and notes; this page shows only counts for everyone.</p>
     <div class="card" style="padding:0;overflow:auto"><table><thead><tr><th>Account</th><th class="num">Goals</th><th class="num">Tasks done / total</th><th class="num">Notes</th><th class="num">Time logged</th></tr></thead><tbody>
-    ${users.map((u) => `<tr class="${u.id === state.data.me.id ? 'me' : ''}"><td><b>${esc(u.display_name)}</b> <span class="muted">@${esc(u.username)}</span>${u.id === state.data.me.id ? ' <span class="chip">you</span>' : ''}</td><td class="num">${u.goals}</td><td class="num">${u.tasks_done} / ${u.tasks}</td><td class="num">${u.notes}</td><td class="num">${fmtMin(u.minutes)}</td></tr>`).join('')}</tbody></table></div>`;
+    ${users.map((u) => `<tr class="${u.id === state.data.me.id ? 'me' : ''}"><td><b>${esc(u.display_name)}</b> <span class="muted">@${esc(u.username)}</span>${u.id === state.data.me.id ? ' <span class="chip">you</span>' : ''}</td><td class="num">${u.goals}</td><td class="num">${u.tasks_done} / ${u.tasks}</td><td class="num">${u.notes}</td><td class="num">${fmtMin(u.minutes)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="row" style="margin-top:16px"><span class="grow"></span><button class="btn danger" id="delacc">Delete my account</button></div>`;
+  $('#delacc').onclick = deleteAccountModal;
+}
+
+// Xóa tài khoản: nhập lại mật khẩu để xác nhận. Không dùng onSubmit mặc định của openModal
+// vì nó gọi load() sau khi lưu, mà lúc này tài khoản và token đã bị xóa.
+function deleteAccountModal() {
+  openModal({
+    title: 'Delete account', submitLabel: 'Delete account', onSubmit() {},
+    html: `<p class="secondary" style="margin-bottom:12px">This permanently deletes <b>@${esc(state.data.me.username)}</b> and all of its goals, tasks, timetable blocks, time sessions and notes. This cannot be undone.</p>
+      ${fld('Enter your password to confirm', '<input class="input" type="password" name="password" required autocomplete="current-password">')}
+      <label class="row small secondary" style="margin-top:10px"><input type="checkbox" id="showpw2"> Show password</label>`,
+    onOpen(form, close) {
+      $('#showpw2').onchange = (e) => { form.password.type = e.target.checked ? 'text' : 'password'; };
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        try { await api('DELETE', 'me', { password: form.password.value }); close(); signedOut(); toast('Account deleted'); }
+        catch (err) { $('#m-err').textContent = err.message; }
+      };
+    },
+  });
 }
 
 // ---------- start ----------
