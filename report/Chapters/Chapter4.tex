@@ -1,0 +1,607 @@
+% Chương 4
+
+\chapter{TRUY VẤN VÀ BÁO CÁO THỐNG KÊ}
+\label{Chapter4}
+
+Các câu truy vấn nằm trong file \file{db/queries.sql}, gồm ba phần:
+\begin{itemize}
+	\item \textbf{Câu 1-8}: truy vấn cơ bản, in bảng, phép nối, tự nối và kiểm tra trigger.
+	\item \textbf{Câu 9-22}: báo cáo thống kê, trình bày trong chương này.
+	\item \textbf{Câu 23-25}: minh họa ràng buộc và trigger, đã trình bày ở Chương~\ref{Chapter3}.
+\end{itemize}
+
+File chỉ đọc dữ liệu: các câu 23-25 đều chạy trong transaction có \code{ROLLBACK} hoặc trong khối bắt lỗi, nên chạy xong dữ liệu vẫn như cũ.
+
+\textbf{Lưu ý về số liệu.} Các bảng kết quả dưới đây là kết quả chạy thật ngày \textbf{24/12/2026} trên 5 người dùng mẫu. Chạy vào ngày khác thì các cột ngày tháng thay đổi theo, nhưng các tổng số giờ và số lượng giữ nguyên. Riêng câu 14 và câu 22 có thể khác, vì thứ trong tuần của các ngày thay đổi.
+
+\begin{table}[h]
+	\centering
+	\caption{Các câu báo cáo và kỹ thuật SQL sử dụng}
+	\label{tab:kythuat}
+	\small
+	\begin{tabularx}{\textwidth}{|c|X|X|}
+		\hline
+		\textbf{Câu} & \textbf{Báo cáo} & \textbf{Kỹ thuật chính} \\ \hline
+		9  & Tổng quan hệ thống & Truy vấn con vô hướng \\ \hline
+		10 & Tỉ lệ hoàn thành công việc theo người dùng & \code{COUNT(*) FILTER}, \code{NULLIF} \\ \hline
+		11 & Xếp hạng người dùng theo tổng giờ & Hàm cửa sổ \code{RANK()}, \code{SUM() OVER ()} \\ \hline
+		12 & Top 5 mục tiêu theo tiến độ & CTE (\code{WITH}), tự nối \\ \hline
+		13 & Thời gian theo loại công việc & \code{LEFT JOIN}, \code{COALESCE} \\ \hline
+		14 & Thời gian theo thứ trong tuần & \code{EXTRACT(ISODOW)}, mảng \\ \hline
+		15 & Thời gian theo tuần & \code{DATE_TRUNC} \\ \hline
+		16 & Công việc quá hạn & Phép trừ ngày \\ \hline
+		17 & Ước lượng so với thực tế & \code{CASE} \\ \hline
+		18 & Giờ lịch cố định mỗi tuần & Phép trừ \code{time}, \code{EXTRACT(EPOCH)} \\ \hline
+		19 & Mục tiêu chưa bắt đầu & \code{NOT EXISTS} \\ \hline
+		20 & Thẻ ghi chú dùng nhiều nhất & \code{UNNEST}, \code{LATERAL} \\ \hline
+		21 & Phân phối công việc, có dòng tổng & \code{GROUP BY ROLLUP}, \code{GROUPING()} \\ \hline
+		22 & Lịch tuần này theo từng thứ & \code{UNION ALL}, CTE \\ \hline
+	\end{tabularx}
+\end{table}
+
+%----------------------------------------------------------------------------------------
+
+\section{Tổng quan hệ thống (câu 9)}
+
+Mỗi cột là một truy vấn con vô hướng (trả về đúng một giá trị), nên cả báo cáo chỉ có một dòng.
+
+\begin{sql}
+select
+	(select count(*) from users) as so_user,
+	(select count(*) from progress_tasks) as so_goal,
+	(select count(*) from tasks) as so_task,
+	(select count(*) from tasks where completed) as task_da_xong,
+	(select count(*) from time_sessions) as so_phien,
+	(select round(coalesce(sum(duration_minutes), 0) / 60.0, 1)
+	from time_sessions) as tong_gio,
+	(select count(*) from notes) as so_ghi_chu;
+\end{sql}
+
+\begin{table}[h]
+	\centering
+	\caption{Tổng quan hệ thống}
+	\label{tab:q9}
+	\begin{tabular}{|c|c|c|c|c|c|c|}
+		\hline
+		\textbf{Người dùng} & \textbf{Mục tiêu} & \textbf{Công việc} & \textbf{Đã xong} & \textbf{Phiên} & \textbf{Tổng giờ} & \textbf{Ghi chú} \\ \hline
+		5 & 16 & 22 & 8 & 30 & 42,6 & 11 \\ \hline
+	\end{tabular}
+\end{table}
+
+Hệ thống có 22 công việc nhưng mới hoàn thành 8 (khoảng 36\%), và đã ghi nhận tổng cộng 42,6 giờ làm việc qua 30 phiên.
+
+%----------------------------------------------------------------------------------------
+
+\section{Tỉ lệ hoàn thành công việc (câu 10)}
+
+\code{COUNT(*) FILTER (WHERE ...)} đếm có điều kiện trong cùng một nhóm, gọn hơn \code{SUM(CASE ...)}. \code{NULLIF(count, 0)} tránh lỗi chia cho 0 khi người dùng chưa có công việc nào. Dùng \code{LEFT JOIN} để người dùng chưa có công việc vẫn xuất hiện.
+
+\begin{sql}
+select
+	u.username,
+	count(t.id) as so_task,
+	count(t.id) filter (where t.completed) as da_xong,
+	count(t.id) filter (where not t.completed
+						and t.deadline < current_date) as qua_han,
+	round(100.0 * count(t.id) filter (where t.completed)
+    / nullif(count(t.id), 0), 1) as ti_le_xong_pct
+from users u
+left join tasks t on t.user_id = u.id
+group by u.username
+order by ti_le_xong_pct desc nulls last, u.username;
+\end{sql}
+
+\begin{table}[h]
+	\centering
+	\caption{Tỉ lệ hoàn thành công việc theo người dùng}
+	\label{tab:q10}
+	\begin{tabular}{|c|c|c|c|c|}
+		\hline
+		\textbf{Người dùng} & \textbf{Số task} & \textbf{Đã xong} & \textbf{Quá hạn} & \textbf{Tỉ lệ xong (\%)} \\ \hline
+		cuong & 5 & 3 & 1 & 60,0 \\ \hline
+		dung  & 5 & 3 & 1 & 60,0 \\ \hline
+		em    & 4 & 1 & 1 & 25,0 \\ \hline
+		an    & 5 & 1 & 0 & 20,0 \\ \hline
+		binh  & 3 & 0 & 0 & 0,0 \\ \hline
+	\end{tabular}
+\end{table}
+
+\code{cuong} và \code{dung} hoàn thành nhiều nhất (60\%) nhưng mỗi người vẫn còn một công việc quá hạn. \code{binh} chưa hoàn thành công việc nào.
+
+%----------------------------------------------------------------------------------------
+
+\section{Xếp hạng người dùng theo tổng giờ (câu 11)}
+
+Hàm cửa sổ \code{RANK() OVER (ORDER BY ...)} xếp hạng sau khi đã gom nhóm~\cite{PgWindow}. Biểu thức \code{SUM(SUM(...)) OVER ()} lấy tổng của mọi nhóm, dùng để tính tỉ trọng của từng người.
+
+\begin{sql}
+select
+	rank() over (order by coalesce(sum(s.duration_minutes), 0) desc)
+		as hang,
+	u.username, u.display_name,
+	count(s.id) as so_phien,
+	round(coalesce(sum(s.duration_minutes), 0) / 60.0, 1)
+		as tong_gio,
+	round(100.0 * coalesce(sum(s.duration_minutes), 0)
+	/ sum(sum(s.duration_minutes)) over (), 1) as ti_trong_pct
+from users u
+left join time_sessions s on s.user_id = u.id
+group by u.id
+order by hang, u.username;
+\end{sql}
+
+\begin{table}[h]
+	\centering
+	\caption{Xếp hạng người dùng theo tổng giờ đã ghi nhận}
+	\label{tab:q11}
+	\begin{tabular}{|c|c|c|c|c|c|}
+		\hline
+		\textbf{Hạng} & \textbf{Người dùng} & \textbf{Tên hiển thị} & \textbf{Số phiên} & \textbf{Tổng giờ} & \textbf{Tỉ trọng (\%)} \\ \hline
+		1 & dung  & Lê Thị Dung      & 8 & 18,2 & 42,7 \\ \hline
+		2 & cuong & Nguyễn Hữu Cường & 9 & 10,2 & 23,9 \\ \hline
+		3 & em    & Phạm Văn Em      & 7 &  8,1 & 19,0 \\ \hline
+		4 & an    & Nguyễn Văn An    & 4 &  4,2 &  9,8 \\ \hline
+		5 & binh  & Trần Thị Bình    & 2 &  2,0 &  4,7 \\ \hline
+	\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+	\centering
+	\begin{tikzpicture}
+		\begin{axis}[
+			xbar, width=0.8\textwidth, height=5.5cm,
+			xlabel={Tổng giờ đã ghi nhận}, xmin=0,
+			ytick={1,2,3,4,5}, yticklabels={binh, an, em, cuong, dung},
+			nodes near coords, nodes near coords align={horizontal},
+			bar width=10pt, enlarge y limits=0.15,
+		]
+			\addplot coordinates {(2.0,1) (4.2,2) (8.1,3) (10.2,4) (18.2,5)};
+		\end{axis}
+	\end{tikzpicture}
+	\caption{Tổng giờ đã ghi nhận của từng người dùng}
+	\label{fig:q11}
+\end{figure}
+
+\code{cuong} có nhiều phiên nhất (9) nhưng \code{dung} dẫn đầu về số giờ, vì các phiên thực tập của \code{dung} dài 4 giờ. Riêng \code{dung} chiếm gần một nửa tổng thời gian của hệ thống.
+
+%----------------------------------------------------------------------------------------
+
+\section{Top 5 mục tiêu theo tiến độ (câu 12)}
+
+Một mục tiêu cha được tính cả thời gian của các mục tiêu con. CTE \code{goal_total} tự nối \code{progress_tasks} với chính nó (\code{c.parent_goal_id = p.id}) để cộng giờ của con vào cha, rồi truy vấn chính tính phần trăm so với \code{target_minutes}. Chỉ xét mục tiêu cấp cao nhất có đặt tổng giờ.
+
+\begin{sql}
+with goal_total as (
+select p.id, p.user_id, p.title, p.target_minutes,
+    p.actual_minutes + coalesce(sum(c.actual_minutes), 0)
+		as total_minutes
+from progress_tasks p
+left join progress_tasks c on c.parent_goal_id = p.id
+where p.parent_goal_id is null
+group by p.id
+)
+select u.username, g.title, g.total_minutes, g.target_minutes,
+    round(100.0 * g.total_minutes / g.target_minutes, 1)
+		as tien_do_pct
+from goal_total g
+join users u on u.id = g.user_id
+where g.target_minutes is not null
+order by tien_do_pct desc
+limit 5;
+\end{sql}
+
+\begin{table}[H]
+	\centering
+	\caption{Top 5 mục tiêu có tiến độ cao nhất}
+	\label{tab:q12}
+	\begin{tabular}{|c|c|c|c|c|}
+		\hline
+		\textbf{Người dùng} & \textbf{Mục tiêu} & \textbf{Đã làm (phút)} & \textbf{Mục tiêu (phút)} & \textbf{Tiến độ (\%)} \\ \hline
+		dung  & Thực tập tại công ty & 870 & 4800 & 18,1 \\ \hline
+		em    & Ôn thi Giải tích     & 415 & 2400 & 17,3 \\ \hline
+		cuong & Làm đồ án Web        & 435 & 3000 & 14,5 \\ \hline
+		dung  & Đọc sách kỹ năng     & 220 & 3000 &  7,3 \\ \hline
+		an    & Học Cơ sở dữ liệu    & 215 & 6000 &  3,6 \\ \hline
+	\end{tabular}
+\end{table}
+
+Ví dụ \enquote{Học Cơ sở dữ liệu} của \code{an} không có phiên nào ghi trực tiếp (\code{actual_minutes = 0}), nhưng hai mục tiêu con có 110 và 105 phút, nên tổng là 215 phút. Nếu không cộng giờ của mục tiêu con, mục tiêu này sẽ bị hiểu nhầm là chưa làm gì.
+
+%----------------------------------------------------------------------------------------
+
+\section{Thời gian theo loại công việc (câu 13)}
+
+Loại của một phiên lấy theo \code{category} của công việc; nếu phiên không gắn công việc thì lấy theo mục tiêu. Dùng \code{LEFT JOIN} cho cả hai bảng để không bỏ sót phiên chỉ gắn công việc, chỉ gắn mục tiêu, hoặc không gắn gì. Nếu dùng \code{INNER JOIN} với \code{progress_tasks}, các phiên chỉ gắn công việc sẽ bị loại khỏi kết quả.
+
+\begin{sql}
+select coalesce(t.category, g.category, 'Không phân loại') as loai,
+    count(*) as so_phien,
+    round(sum(s.duration_minutes) / 60.0, 1) as tong_gio,
+    round(100.0 * sum(s.duration_minutes)
+    / sum(sum(s.duration_minutes)) over (), 1) as ti_trong_pct
+from time_sessions s
+left join tasks t on t.id = s.task_id
+left join progress_tasks g on g.id = s.progress_task_id
+group by 1
+order by tong_gio desc;
+\end{sql}
+
+\begin{table}[h]
+	\centering
+	\caption{Thời gian theo loại công việc}
+	\label{tab:q13}
+	\begin{tabular}{|c|c|c|c|}
+		\hline
+		\textbf{Loại} & \textbf{Số phiên} & \textbf{Tổng giờ} & \textbf{Tỉ trọng (\%)} \\ \hline
+		Work    & 5 & 14,5 & 34,1 \\ \hline
+		Study   & 7 &  9,9 & 23,3 \\ \hline
+		Coding  & 8 &  9,0 & 21,1 \\ \hline
+		Reading & 4 &  4,5 & 10,6 \\ \hline
+		Health  & 4 &  3,5 &  8,2 \\ \hline
+		Hobby   & 2 &  1,2 &  2,7 \\ \hline
+	\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+	\centering
+	\begin{tikzpicture}
+		\begin{axis}[
+			ybar, width=0.85\textwidth, height=6cm,
+			ylabel={Tổng giờ}, ymin=0, ymax=17,
+			xtick={1,2,3,4,5,6}, xticklabels={Work, Study, Coding, Reading, Health, Hobby},
+			nodes near coords, bar width=18pt, enlarge x limits=0.12,
+		]
+			\addplot coordinates {(1,14.5) (2,9.9) (3,9.0) (4,4.5) (5,3.5) (6,1.2)};
+		\end{axis}
+	\end{tikzpicture}
+	\caption{Thời gian theo loại công việc}
+	\label{fig:q13}
+\end{figure}
+
+Học tập và lập trình (Study, Coding) cộng lại chiếm khoảng 44\% thời gian. Work đứng đầu dù chỉ có 5 phiên vì mỗi phiên dài.
+
+%----------------------------------------------------------------------------------------
+
+\section{Thời gian theo thứ trong tuần (câu 14)}
+
+\code{EXTRACT(ISODOW FROM ...)} trả về 1 = Thứ Hai, \ldots, 7 = Chủ Nhật. Giá trị này được dùng làm chỉ số của một mảng tên thứ để hiển thị tiếng Việt.
+
+\begin{sql}
+select
+	(array['Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy','Chủ Nhật'])
+    [extract(isodow from s.start_time)::int] as thu,
+    count(*) as so_phien,
+    round(sum(s.duration_minutes) / 60.0, 1)    as tong_gio
+from time_sessions s
+group by extract(isodow from s.start_time)
+order by extract(isodow from s.start_time);
+\end{sql}
+
+\begin{figure}[h]
+	\centering
+	\begin{tikzpicture}
+		\begin{axis}[
+			ybar, width=0.85\textwidth, height=6cm,
+			ylabel={Tổng giờ}, ymin=0, ymax=16,
+			xtick={1,2,3,4,5,6,7},
+			xticklabels={Thứ Hai, Thứ Ba, Thứ Tư, Thứ Năm, Thứ Sáu, Thứ Bảy, Chủ Nhật},
+			x tick label style={font=\small},
+			nodes near coords, bar width=16pt, enlarge x limits=0.1,
+		]
+			\addplot coordinates {(1,4.3) (2,7.1) (3,14.0) (4,1.5) (5,4.8) (6,6.2) (7,4.7)};
+		\end{axis}
+	\end{tikzpicture}
+	\caption{Thời gian theo thứ trong tuần (số phiên lần lượt: 4, 6, 8, 2, 3, 3, 4)}
+	\label{fig:q14}
+\end{figure}
+
+Thứ Tư là ngày làm việc nhiều nhất (14,0 giờ, 8 phiên), Thứ Năm ít nhất (1,5 giờ).
+
+%----------------------------------------------------------------------------------------
+
+\section{Thời gian theo tuần (câu 15)}
+
+\code{DATE_TRUNC('week', ...)} đưa mọi thời điểm về Thứ Hai đầu tuần, nên gom nhóm theo giá trị này là gom theo tuần. Chỉ lấy 4 tuần gần nhất.
+
+\begin{sql}
+select
+	date_trunc('week', s.start_time)::date as tuan_bat_dau,
+    count(*) as so_phien,
+    count(distinct s.user_id) as so_user_hoat_dong,
+    round(sum(s.duration_minutes) / 60.0, 1) as tong_gio
+from time_sessions s
+where s.start_time >= date_trunc('week', current_date)
+	- interval '3 weeks'
+group by 1
+order by 1;
+\end{sql}
+
+\begin{table}[h]
+	\centering
+	\caption{Thời gian theo tuần, 4 tuần gần nhất}
+	\label{tab:q15}
+	\begin{tabular}{|c|c|c|c|}
+		\hline
+		\textbf{Tuần bắt đầu} & \textbf{Số phiên} & \textbf{Người dùng hoạt động} & \textbf{Tổng giờ} \\ \hline
+		30/11/2026 &  4 & 3 &  5,2 \\ \hline
+		07/12/2026 &  5 & 3 &  9,0 \\ \hline
+		14/12/2026 &  7 & 3 & 10,8 \\ \hline
+		21/12/2026 & 12 & 5 & 12,1 \\ \hline
+	\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+	\centering
+	\begin{tikzpicture}
+		\begin{axis}[
+			width=0.8\textwidth, height=5.5cm,
+			ylabel={Tổng giờ}, ymin=0, ymax=14,
+			xtick={1,2,3,4}, xticklabels={30/11, 07/12, 14/12, 21/12},
+			xlabel={Tuần bắt đầu}, nodes near coords, mark=*,
+		]
+			\addplot coordinates {(1,5.2) (2,9.0) (3,10.8) (4,12.1)};
+		\end{axis}
+	\end{tikzpicture}
+	\caption{Tổng giờ đã ghi nhận theo tuần}
+	\label{fig:q15}
+\end{figure}
+
+Thời gian tăng đều qua các tuần. Tuần gần nhất có cả 5 người dùng hoạt động; người dùng \code{an} và \code{binh} chỉ có phiên trong tuần này.
+
+%----------------------------------------------------------------------------------------
+
+\section{Công việc quá hạn (câu 16)}
+
+Trong PostgreSQL, hiệu của hai giá trị \code{date} là một số nguyên (số ngày), nên \code{current_date - deadline} cho ngay số ngày trễ.
+
+\begin{sql}
+select
+	u.username, t.title, t.deadline,
+    current_date - t.deadline as so_ngay_tre,
+    t.priority, g.title as goal
+from tasks t
+join users u on u.id = t.user_id
+left join progress_tasks g on g.id = t.progress_task_id
+where not t.completed and t.deadline < current_date
+order by so_ngay_tre desc, u.username;
+\end{sql}
+
+\begin{table}[h]
+	\centering
+	\caption{Công việc quá hạn chưa hoàn thành}
+	\label{tab:q16}
+	\small
+	\begin{tabularx}{\textwidth}{|c|>{\raggedright\arraybackslash}p{2.72cm}|c|c|c|>{\raggedright\arraybackslash}X|}
+		\hline
+		\textbf{Người dùng} & \textbf{Công việc} & \textbf{Hạn chót} & \textbf{Trễ (ngày)} & \textbf{Ưu tiên} & \textbf{Mục tiêu} \\ \hline
+		em    & Mua dây đàn mới              & 20/12/2026 & 4 & low  & -- \\ \hline
+		dung  & Nộp báo cáo thực tập giữa kỳ & 22/12/2026 & 2 & high & Viết báo cáo thực tập \\ \hline
+		cuong & Viết test cho API            & 23/12/2026 & 1 & high & Backend API \\ \hline
+	\end{tabularx}
+\end{table}
+
+Có 3 công việc quá hạn, trong đó 2 công việc ưu tiên cao. Công việc \enquote{Giải đề thi năm trước} của \code{em} có hạn chót đúng hôm nay nên chưa bị tính là quá hạn.
+
+%----------------------------------------------------------------------------------------
+
+\section{Thời gian ước lượng so với thực tế (câu 17)}
+
+\newpage
+\begin{sql}
+select
+	u.username, t.title, t.estimated_minutes, t.actual_minutes,
+    t.actual_minutes - t.estimated_minutes as chenh_lech,
+case
+	when t.actual_minutes > t.estimated_minutes
+		then 'Lâu hơn dự kiến'
+    when t.actual_minutes < t.estimated_minutes
+		then 'Nhanh hơn dự kiến'
+    else 'Đúng dự kiến' end as danh_gia
+from tasks t
+join users u on u.id = t.user_id
+where t.completed and t.estimated_minutes is not null
+order by chenh_lech desc;
+\end{sql}
+
+\begin{table}[h]
+	\centering
+	\caption{Công việc đã xong: thời gian ước lượng và thực tế (phút)}
+	\label{tab:q17}
+	\small
+	\begin{tabular}{|c|c|c|c|c|c|}
+		\hline
+		\textbf{Người dùng} & \textbf{Công việc} & \textbf{Ước lượng} & \textbf{Thực tế} & \textbf{Chênh} & \textbf{Đánh giá} \\ \hline
+		dung  & Viết nhật ký thực tập tuần 3 &  60 & 240 &  180 & Lâu hơn dự kiến \\ \hline
+		em    & Làm bài tập chương 3         & 120 & 160 &   40 & Lâu hơn dự kiến \\ \hline
+		cuong & Thiết kế API đăng nhập       & 120 & 150 &   30 & Lâu hơn dự kiến \\ \hline
+		cuong & Sửa lỗi giao diện trang chủ  &  45 &  70 &   25 & Lâu hơn dự kiến \\ \hline
+		dung  & Họp với mentor               &  60 &  60 &    0 & Đúng dự kiến \\ \hline
+		cuong & Tập ngực - vai               &  60 &  60 &    0 & Đúng dự kiến \\ \hline
+		an    & Vẽ ER diagram dạng Chen      & 120 & 110 &  -10 & Nhanh hơn dự kiến \\ \hline
+		dung  & Đọc \enquote{Đắc nhân tâm}   & 300 & 180 & -120 & Nhanh hơn dự kiến \\ \hline
+	\end{tabular}
+\end{table}
+
+4 trên 8 công việc đã xong tốn nhiều thời gian hơn dự kiến. Đây là thông tin hữu ích để người dùng ước lượng sát hơn cho những lần sau.
+
+%----------------------------------------------------------------------------------------
+
+\section{Giờ lịch cố định mỗi tuần (câu 18)}
+
+Hiệu của hai giá trị \code{time} là một \code{interval}; \code{EXTRACT(EPOCH FROM interval)} đổi ra số giây.
+
+\begin{sql}
+select
+	u.username,
+    count(f.id) as so_block,
+    round(coalesce(sum(extract(epoch
+		from f.end_time - f.start_time)), 0) / 3600.0, 1)
+	as gio_moi_tuan
+from users u
+left join fixed_schedule_items f on f.user_id = u.id
+group by u.username
+order by gio_moi_tuan desc, u.username;
+\end{sql}
+
+\begin{table}[h]
+	\centering
+	\caption{Số giờ lịch cố định mỗi tuần}
+	\label{tab:q18}
+	\begin{tabular}{|c|c|c|}
+		\hline
+		\textbf{Người dùng} & \textbf{Số block} & \textbf{Giờ mỗi tuần} \\ \hline
+		dung  & 3 & 12,0 \\ \hline
+		an    & 3 &  7,0 \\ \hline
+		cuong & 2 &  4,5 \\ \hline
+		binh  & 2 &  4,0 \\ \hline
+		em    & 2 &  3,0 \\ \hline
+	\end{tabular}
+\end{table}
+
+%----------------------------------------------------------------------------------------
+
+\section{Mục tiêu chưa bắt đầu (câu 19)}
+
+Một mục tiêu được coi là chưa bắt đầu nếu không có phiên nào gắn vào chính nó \emph{và} không có phiên nào gắn vào các mục tiêu con của nó. Điều kiện thứ hai cần thiết vì mục tiêu cha như \enquote{Học Cơ sở dữ liệu} không có phiên trực tiếp nhưng các mục tiêu con đã được làm.
+
+\begin{sql}
+select
+	u.username, g.title,
+	case when g.parent_goal_id is null then 'Mục tiêu chính'
+	else 'Mục tiêu con' end as loai,
+	g.target_minutes
+from progress_tasks g
+join users u on u.id = g.user_id
+where not exists
+	(select 1 from time_sessions s
+    where s.progress_task_id = g.id)
+    and not exists (select 1
+    from time_sessions s
+    join progress_tasks c on c.id = s.progress_task_id
+    where c.parent_goal_id = g.id)
+order by u.username, g.title;
+\end{sql}
+
+Kết quả có một dòng: mục tiêu chính \enquote{Học tiếng Nhật N4} (3600 phút) của \code{dung}. Mục tiêu này đã được lập nhưng chưa có giờ nào được ghi nhận.
+
+%----------------------------------------------------------------------------------------
+
+\section{Thẻ ghi chú dùng nhiều nhất (câu 20)}
+
+\code{UNNEST(tags)} trải mảng thẻ thành nhiều dòng, mỗi thẻ một dòng; \code{CROSS JOIN LATERAL} cho phép hàm này dùng cột \code{tags} của từng ghi chú.
+
+\newpage
+\begin{sql}
+select tag,
+       count(*) as so_ghi_chu,
+       count(distinct n.user_id) as so_user
+from notes n
+cross join lateral unnest(n.tags) as tag
+group by tag
+order by so_ghi_chu desc, tag;
+\end{sql}
+
+\begin{table}[h]
+	\centering
+	\caption{Các thẻ ghi chú được dùng nhiều nhất}
+	\label{tab:q20}
+	\begin{tabular}{|p{7cm}|c|c|}
+		\hline
+		\textbf{Thẻ} & \textbf{Số ghi chú} & \textbf{Số người dùng} \\ \hline
+		csdl   & 4 & 3 \\ \hline
+		coding & 3 & 1 \\ \hline
+		on-thi & 3 & 2 \\ \hline
+		6 thẻ khác (backend, demo, doc-sach, giai-tich, ielts, thuc-tap) & mỗi thẻ 1 & 1 \\ \hline
+	\end{tabular}
+\end{table}
+
+%----------------------------------------------------------------------------------------
+
+\section{Phân phối công việc (câu 21)}
+
+\code{GROUP BY ROLLUP (category)} tạo thêm một dòng tổng của mọi nhóm. Trên dòng tổng, cột \code{category} có giá trị \code{NULL}; hàm \code{GROUPING(category)} bằng 1 ở dòng này, giúp phân biệt nó với nhóm \enquote{không phân loại} (cũng có \code{category} là \code{NULL}).
+
+\begin{sql}
+select
+	case when grouping(category) = 1 then 'TỔNG'
+    else coalesce(category, 'Không phân loại') end as loai,
+	count(*) as so_task,
+	count(*) filter (where priority = 'high') as cao,
+	count(*) filter (where priority = 'medium') as trung_binh,
+	count(*) filter (where priority = 'low') as thap,
+	count(*) filter (where completed) as da_xong,
+	count(*) filter (where not completed) as chua_xong
+from tasks
+group by rollup (category)
+order by grouping(category), so_task desc, loai;
+\end{sql}
+
+\begin{table}[h]
+	\centering
+	\caption{Phân phối công việc theo loại, mức ưu tiên và trạng thái}
+	\label{tab:q21}
+	\begin{tabular}{|c|c|c|c|c|c|c|}
+		\hline
+		\textbf{Loại} & \textbf{Số task} & \textbf{Cao} & \textbf{Trung bình} & \textbf{Thấp} & \textbf{Đã xong} & \textbf{Chưa xong} \\ \hline
+		Coding  &  6 &  3 & 3 & 0 & 2 &  4 \\ \hline
+		Study   &  6 &  5 & 1 & 0 & 2 &  4 \\ \hline
+		Work    &  3 &  1 & 2 & 0 & 2 &  1 \\ \hline
+		General &  2 &  1 & 0 & 1 & 0 &  2 \\ \hline
+		Health  &  2 &  0 & 0 & 2 & 1 &  1 \\ \hline
+		Reading &  2 &  0 & 1 & 1 & 1 &  1 \\ \hline
+		Hobby   &  1 &  0 & 0 & 1 & 0 &  1 \\ \hline
+		\textbf{TỔNG} & \textbf{22} & \textbf{10} & \textbf{7} & \textbf{5} & \textbf{8} & \textbf{14} \\ \hline
+	\end{tabular}
+\end{table}
+
+Gần một nửa số công việc (10/22) có mức ưu tiên cao; nhóm Study có tỉ lệ ưu tiên cao lớn nhất (5/6).
+
+%----------------------------------------------------------------------------------------
+
+\section{Lịch tuần này theo từng thứ (câu 22)}
+
+Thời khóa biểu của một tuần gồm hai nguồn: lịch cố định (lặp hằng tuần, lưu theo \code{day_of_week}) và khối lịch một lần (lưu theo \code{date}). CTE \code{blocks} dùng \code{UNION ALL} để gộp hai nguồn về cùng quy ước 0 = Thứ Hai: với \code{calendar_events}, lấy \code{EXTRACT(ISODOW FROM date) - 1}. Lịch cố định chỉ được tính nếu đã bắt đầu áp dụng (\code{start_week} không sau tuần này).
+
+\begin{sql}
+with blocks as (
+	select day_of_week as dow,
+		end_time - start_time as dur,
+		'co_dinh' as kieu
+    from fixed_schedule_items
+   	where start_week <= date_trunc('week', current_date)::date
+	union all
+  	  select extract(isodow from date)::int - 1,
+			end_time - start_time, 'mot_lan'
+    	from calendar_events
+   	 where date >= date_trunc('week', current_date)::date
+    	and date <  date_trunc('week', current_date)::date + 7
+)
+select
+	(array['Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy','Chủ Nhật'])
+    [dow + 1] as thu,
+    count(*) filter (where kieu = 'co_dinh') as block_co_dinh,
+    count(*) filter (where kieu = 'mot_lan') as block_mot_lan,
+    round(extract(epoch from sum(dur)) / 3600.0, 1) as tong_gio
+from blocks
+group by dow
+order by dow;
+\end{sql}
+
+\begin{table}[h]
+	\centering
+	\caption{Lịch tuần 21/12 -- 27/12/2026 theo từng thứ (mọi người dùng)}
+	\label{tab:q22}
+	\begin{tabular}{|c|c|c|c|}
+		\hline
+		\textbf{Thứ} & \textbf{Block cố định} & \textbf{Block một lần} & \textbf{Tổng giờ} \\ \hline
+		Thứ Hai  & 2 & 0 &  6,0 \\ \hline
+		Thứ Ba   & 2 & 0 &  5,0 \\ \hline
+		Thứ Tư   & 2 & 0 &  6,0 \\ \hline
+		Thứ Năm  & 2 & 5 & 10,8 \\ \hline
+		Thứ Sáu  & 2 & 2 &  9,0 \\ \hline
+		Thứ Bảy  & 1 & 1 &  2,0 \\ \hline
+		Chủ Nhật & 1 & 0 &  1,0 \\ \hline
+	\end{tabular}
+\end{table}
+
+Thứ Năm (ngày chạy truy vấn) là ngày dày lịch nhất, vì dữ liệu mẫu đặt nhiều khối lịch một lần vào \enquote{hôm nay}.

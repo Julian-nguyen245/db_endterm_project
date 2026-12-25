@@ -1,0 +1,51 @@
+% Chương 5
+
+\chapter{KẾT LUẬN VÀ ĐÁNH GIÁ}
+\label{Chapter5}
+
+%----------------------------------------------------------------------------------------
+
+\section{Kết quả đạt được}
+
+Qua phân tích yêu cầu, thiết kế và cài đặt cơ sở dữ liệu cho ứng dụng lập kế hoạch cá nhân FlowSpace trên PostgreSQL 16 và kiểm thử thử nghiệm, nhóm đã hoàn thành các mục tiêu cốt lõi đã đề ra cho dự án:
+
+\begin{itemize}
+	\item Lược đồ gồm 8 bảng đạt dạng chuẩn 3, có hai ngoại lệ có chủ đích: mảng thẻ \code{tags} và cột suy diễn \code{actual_minutes}.
+	\item Các quy tắc nghiệp vụ được cài đặt đầy đủ 8 khóa chính, 12 khóa ngoại phân tách rõ chính sách xóa, 15 ràng buộc \code{CHECK}, 1 ràng buộc \code{UNIQUE}, 6 chỉ mục B-tree, băm mật khẩu bằng \code{pgcrypto} và 5 trigger.
+	\item Xây dựng bộ dữ liệu mẫu và hệ thống kiểm thử toàn diện gồm 104 bản ghi cho 5 tài khoản và 14 câu truy vấn báo cáo thống kê dùng nhiều kỹ thuật SQL: hàm gộp có điều kiện, hàm cửa sổ, CTE, \code{ROLLUP}, \code{UNION ALL}, \code{NOT EXISTS}, xử lý mảng và ngày giờ.
+	\item Trang web demo cho phép thao tác dữ liệu của nhiều người dùng và quan sát ngay tác dụng của ràng buộc và trigger.
+\end{itemize}
+
+%----------------------------------------------------------------------------------------
+
+\section{Hạn chế}
+\subsection{Hạn chế về cơ sở dữ liệu}
+
+\begin{itemize}
+	\item Cô lập dữ liệu nằm ở máy chủ: Khóa ngoại \code{tasks.progress_task_id} chỉ bảo đảm mục tiêu tồn tại, không bảo đảm mục tiêu đó thuộc cùng người dùng. Nếu ghi dữ liệu trực tiếp vào cơ sở dữ liệu (không qua máy chủ), có thể tạo công việc của người này gắn với mục tiêu của người khác.
+	\item Giới hạn mục tiêu con một cấp cũng chỉ được máy chủ kiểm tra.
+	\item Phiên ghi giờ có thể gắn một công việc và một mục tiêu không liên quan đến nhau. Đồng thời, khi một công việc chuyển sang mục tiêu khác, các phiên cũ vẫn tính cho mục tiêu cũ.
+	\item Bảng \code{auth_sessions} không bao giờ được dọn và token không có hạn dùng.
+	\item Loại công việc (\code{category}) là chuỗi tự do, không có bảng danh mục.
+	\item Trigger dùng \texttt{greatest(0, \ldots)} khi trừ thời gian, để \code{actual_minutes} không âm. Nếu dữ liệu đã lệch, cách này che mất sai lệch thay vì báo lỗi. Câu truy vấn~6 được dùng để phát hiện trường hợp này.
+\end{itemize}
+
+\subsection{Hạn chế về ứng dụng}
+
+\begin{itemize}
+	\item Lịch cố định chỉ lặp theo tuần, chưa có lặp theo ngày hay theo tháng.
+	\item Trên Timetable, các khối lịch trùng giờ trong cùng một ngày bị vẽ đè lên nhau.
+	\item Bấm Save hai lần thật nhanh có thể tạo hai bản ghi giống nhau.
+\end{itemize}
+
+%----------------------------------------------------------------------------------------
+
+\section{Hướng phát triển}
+
+\begin{itemize}
+	\item Dùng trigger \code{BEFORE INSERT OR UPDATE} trên \code{progress_tasks} để chặn mục tiêu con cấp hai; dùng trigger tương tự trên \code{time_sessions} để bảo đảm công việc và mục tiêu của một phiên khớp nhau.
+	\item Bật Row Level Security của PostgreSQL để cô lập dữ liệu ngay ở cơ sở dữ liệu, như bản gốc trên Supabase.
+	\item Thêm cột \code{expires_at} cho \code{auth_sessions} và định kỳ xóa các token đã hết hạn.
+	\item Tách \code{category} thành bảng danh mục, hoặc ít nhất thêm ràng buộc \code{CHECK} cho các giá trị hợp lệ.
+	\item Tách \code{notes.tags} thành bảng \code{tags} và \code{note_tags} nếu cần quản lý thẻ (đổi tên, gộp thẻ).
+\end{itemize}

@@ -1,0 +1,260 @@
+% Chương 3
+
+\chapter{CÀI ĐẶT CƠ SỞ DỮ LIỆU}
+\label{Chapter3}
+
+Toàn bộ lược đồ nằm trong file \file{db/schema.sql} (Phụ lục~\ref{AppendixB}). Chương này trình bày các phần quan trọng: câu lệnh tạo bảng, các ràng buộc toàn vẹn, chính sách xóa của khóa ngoại, chỉ mục và trigger.
+
+%----------------------------------------------------------------------------------------
+
+\section{Tạo bảng}
+
+File bắt đầu bằng việc xóa và tạo lại schema \code{public}. Tiện ích \code{pgcrypto} được tạo ngay sau đó vì bảng \code{users} cần hàm \code{crypt()} và \code{gen_salt()}.
+
+\begin{sql}
+drop schema if exists public cascade;
+create schema public;
+create extension if not exists pgcrypto;
+\end{sql}
+
+Các lệnh này giúp tệp \file{db/schema.sql} có thể chạy lặp lại an toàn khi nhóm cần dựng lại toàn bộ cơ sở dữ liệu mà không vướng bảng, chỉ mục hay trigger cũ còn sót lại. Tuy nhiên, do \code{drop schema if exists public cascade} sẽ xóa toàn bộ dữ liệu hiện có, kịch bản này chỉ dùng trong môi trường phát triển và kiểm thử, không dùng trên hệ thống đang vận hành thực tế.
+
+% Ví dụ câu lệnh tạo bảng \code{tasks}, thể hiện đủ các loại ràng buộc: khóa chính, khóa ngoại với hai chính sách xóa khác nhau, \code{NOT NULL}, \code{DEFAULT}, \code{CHECK} trên một cột và \code{CHECK} trên nhiều cột có đặt tên.
+
+% \begin{sql}
+% create table tasks (
+%   id                uuid primary key default gen_random_uuid(),
+%   user_id           uuid not null references users(id) on delete cascade,
+%   progress_task_id  uuid references progress_tasks(id) on delete set null,
+%   title             text not null,
+%   description       text,
+%   completed         boolean not null default false,
+%   date              date,                     -- ngày dự kiến làm
+%   deadline          date,                     -- hạn chót
+%   priority          text not null default 'medium'
+%                     check (priority in ('low','medium','high')),
+%   estimated_minutes integer check (estimated_minutes > 0),
+%   actual_minutes    integer not null default 0,   -- do trigger cập nhật
+%   category          text,
+%   completed_at      timestamptz,
+%   created_at        timestamptz not null default now(),
+%   updated_at        timestamptz not null default now(),
+%   constraint tasks_needs_date_or_deadline
+%     check (date is not null or deadline is not null)
+% );
+% \end{sql}
+
+%----------------------------------------------------------------------------------------
+
+\section{Ràng buộc toàn vẹn}
+
+Bảng~\ref{tab:check} liệt kê các ràng buộc \code{CHECK} và \code{UNIQUE}, kèm quy tắc nghiệp vụ mà chúng thực hiện.
+
+\begin{table}[H]
+	\centering
+	\caption{Các ràng buộc CHECK và UNIQUE}
+	\label{tab:check}
+	\small
+	\begin{tabularx}{\textwidth}{|p{5cm}|>{\raggedright\arraybackslash}X|p{1.5cm}|}
+		\hline
+		\textbf{Bảng} & \textbf{Ràng buộc} & \textbf{Quy tắc} \\ \hline
+		\code{users} & \code{username} \code{UNIQUE}, độ dài 2--30 & 1 \\ \hline
+		\code{users} & \code{theme in ('light','dark')} & 1 \\ \hline
+		\code{users} & \code{work_start_hour} 0--23, \newline \code{work_end_hour} 1--24, \mbox{\code{work_end_hour > work_start_hour}} & 1 \\ \hline
+		\code{progress_tasks} & \code{target_minutes}, \code{weekly_target_minutes}, \code{duration_days} $> 0$ (nếu có) & 2 \\ \hline
+		\code{tasks} & \code{date is not null or deadline is not null} & 3 \\ \hline
+		\code{tasks} & \code{priority in ('low','medium','high')}, \code{estimated_minutes > 0} & 3 \\ \hline
+		\code{time_sessions} & \code{duration_minutes > 0} & 4 \\ \hline
+		\code{fixed_schedule_items} & \code{day_of_week between 0 and 6} & 5 \\ \hline
+		\code{calendar_events}, \code{fixed_schedule_items} & \code{end_time > start_time} & 5 \\ \hline
+	\end{tabularx}
+\end{table}
+
+Các ràng buộc này là lớp kiểm tra dữ liệu chính: với phần lớn ràng buộc \code{CHECK}, máy chủ web không kiểm tra lại mà chuyển lỗi của PostgreSQL thành thông báo tiếng Việt cho người dùng. Vì vậy dù dữ liệu được ghi từ web hay sửa trực tiếp bằng \code{psql}, các quy tắc vẫn được bảo đảm.
+
+Câu truy vấn~23 trong \file{queries.sql} thử chèn 5 bản ghi sai. Mỗi lệnh nằm trong một khối \code{BEGIN ... EXCEPTION} riêng của PL/pgSQL nên lỗi được bắt lại và in ra dạng \code{NOTICE}, file vẫn chạy tiếp:
+
+\newpage
+\begin{sql}
+NOTICE: [CHECK] task phải có date hoặc deadline:
+  new row for relation "tasks" violates check constraint
+  "tasks_needs_date_or_deadline"
+NOTICE: [CHECK] priority chỉ nhận low/medium/high:
+  new row for relation "tasks" violates check constraint
+  "tasks_priority_check"
+NOTICE: [CHECK] end_time phải lớn hơn start_time:
+  new row for relation "calendar_events" violates check constraint
+  "calendar_events_check"
+NOTICE: [UNIQUE] username không được trùng:
+  duplicate key value violates unique constraint
+  "users_username_key"
+NOTICE: [FOREIGN KEY] user_id phải có trong bảng users:
+  insert or update on table "tasks" violates foreign key constraint
+  "tasks_user_id_fkey"
+\end{sql}
+
+Hai quy tắc không biểu diễn được bằng \code{CHECK} vì cần đọc dữ liệu ở dòng khác hoặc bảng khác:
+\begin{itemize}
+	\item Mục tiêu con chỉ được một cấp (2);
+	\item Khóa ngoại phải trỏ tới bản ghi của cùng người dùng (8).
+\end{itemize}
+Hiện hai quy tắc này do máy chủ web kiểm tra.
+
+%----------------------------------------------------------------------------------------
+
+\section{Khóa ngoại và chính sách xóa}
+
+Có hai chính sách xóa, chọn theo quy tắc 7:
+
+\begin{itemize}
+	\item \textbf{\code{ON DELETE CASCADE}} cho mọi khóa ngoại \code{user_id}: dữ liệu của một người dùng không có ý nghĩa khi tài khoản không còn, nên xóa người dùng thì xóa hết. Chức năng \enquote{xóa tài khoản} trên web chỉ cần một câu \code{DELETE FROM users}.
+	\item \textbf{\code{ON DELETE SET NULL}} cho các khóa ngoại tùy chọn giữa mục tiêu, công việc, phiên và khối lịch. Ví dụ xóa một mục tiêu thì các công việc của nó vẫn còn, chỉ không còn gắn với mục tiêu nào; xóa mục tiêu cha thì mục tiêu con trở thành mục tiêu cấp cao nhất. Lịch sử thời gian đã làm cũng không bị mất.
+\end{itemize}
+
+Câu truy vấn~25 minh họa \code{CASCADE}: trong một transaction, đếm dữ liệu của người dùng \code{cuong}, xóa người dùng, đếm lại, rồi \code{ROLLBACK} để dữ liệu mẫu không đổi (Bảng~\ref{tab:cascade}).
+
+\begin{table}[h]
+	\centering
+	\caption{Số bản ghi của người dùng cuong trước và sau khi xóa (câu 25)}
+	\label{tab:cascade}
+	\begin{tabular}{|c|c|c|c|c|c|c|}
+		\hline
+		\textbf{Thời điểm} & \textbf{goals} & \textbf{tasks} & \textbf{sessions} & \textbf{fixed} & \textbf{events} & \textbf{notes} \\ \hline
+		Trước khi xóa & 3 & 5 & 9 & 2 & 1 & 3 \\ \hline
+		Sau khi xóa   & 0 & 0 & 0 & 0 & 0 & 0 \\ \hline
+	\end{tabular}
+\end{table}
+
+%----------------------------------------------------------------------------------------
+
+\section{Chỉ mục}
+
+Ngoài chỉ mục tự động của khóa chính và ràng buộc \code{UNIQUE}, lược đồ tạo thêm các chỉ mục cho những cột thường xuyên nằm trong mệnh đề \code{WHERE} và phép nối. Hầu như mọi câu truy vấn của ứng dụng đều lọc theo \code{user_id}.
+
+\begin{sql}
+create index progress_tasks_user_idx
+    on progress_tasks (user_id);
+create index progress_tasks_parent_idx
+    on progress_tasks (parent_goal_id);
+create index tasks_user_date_idx
+    on tasks (user_id, date);
+create index calendar_events_user_date_idx
+    on calendar_events (user_id, date);
+create index time_sessions_user_idx
+    on time_sessions (user_id);
+create index notes_user_idx
+    on notes (user_id);
+\end{sql}
+
+Chỉ mục ghép \code{(user_id, date)} phục vụ việc lấy công việc và khối lịch của một người dùng trong một tuần: PostgreSQL tìm theo \code{user_id} rồi quét theo khoảng \code{date} ngay trong chỉ mục.
+
+%----------------------------------------------------------------------------------------
+
+\section{Trigger}
+\label{sec:trigger}
+
+Lược đồ có 3 hàm trigger viết bằng PL/pgSQL~\cite{PgTrigger}, gắn vào 5 trigger (Bảng~\ref{tab:trigger}).
+
+\begin{table}[H]
+	\centering
+	\caption{Các trigger trong cơ sở dữ liệu}
+	\label{tab:trigger}
+	\footnotesize
+	\renewcommand{\arraystretch}{1.2}
+	\begin{tabularx}{\textwidth}{|p{4.5cm}|p{4cm}|>{\raggedright\arraybackslash}p{3cm}|>{\raggedright\arraybackslash}X|}
+		\hline
+		\textbf{Hàm} & \textbf{Trigger} & \textbf{Thời điểm} & \textbf{Tác dụng} \\ \hline
+		\code{set_updated_at} & \code{trg_progress_} \allowbreak \code{tasks_updated},\newline \code{trg_tasks_updated},\newline \code{trg_notes_updated} & BEFORE UPDATE & Gán \code{updated_at = now()} \\ \hline
+		\code{set_task_completed_at} & \code{trg_tasks_} \allowbreak \code{completed_at} & BEFORE INSERT,\newline UPDATE OF \code{completed} & Ghi thời điểm hoàn thành, về \code{NULL} khi bỏ tick \\ \hline
+		\code{sync_session_minutes} & \code{trg_time_} \allowbreak \code{sessions_sync} & AFTER INSERT,\newline UPDATE, DELETE & Đồng bộ \code{actual_minutes} \\ \hline
+	\end{tabularx}
+\end{table}
+
+\subsection{Trigger BEFORE: sửa chính dòng đang ghi}
+
+Hai trigger đầu chạy \textbf{BEFORE} vì chúng chỉ sửa giá trị của chính dòng đang được ghi: gán vào biến \code{NEW} rồi trả về \code{NEW}, PostgreSQL sẽ ghi dòng đã sửa, không cần thêm một câu \code{UPDATE}.
+
+\newpage
+\begin{sql}
+create or replace function set_task_completed_at() returns trigger
+language plpgsql as $$
+begin
+  if new.completed and (tg_op = 'INSERT' or not old.completed) then
+    new.completed_at = now();          -- vừa được tick
+  elsif not new.completed then
+    new.completed_at = null;           -- bỏ tick
+  end if;
+  return new;
+end $$;
+
+create trigger trg_tasks_completed_at
+  before insert or update of completed on tasks
+  for each row execute function set_task_completed_at();
+\end{sql}
+
+Điều kiện \code{not old.completed} bảo đảm sửa một công việc đã hoàn thành (ví dụ đổi tiêu đề) không làm thay đổi thời điểm hoàn thành ban đầu.
+
+\subsection{Trigger AFTER: đồng bộ cột suy diễn}
+
+Trigger \code{trg_time_sessions_sync} chạy \textbf{AFTER} vì nó sửa \emph{bảng khác} \\ (\code{progress_tasks} và \code{tasks}), và chỉ nên sửa khi thao tác trên \code{time_sessions} đã thành công (đã qua mọi ràng buộc). Ý tưởng: với \code{UPDATE} và \code{DELETE}, trừ thời lượng cũ khỏi mục tiêu/công việc cũ; với \code{INSERT} và \code{UPDATE}, cộng thời lượng mới vào mục tiêu/công việc mới. Như vậy một câu \code{UPDATE} đổi phiên sang mục tiêu khác cũng được xử lý đúng.
+
+\newpage
+\begin{sql}
+create or replace function sync_session_minutes() returns trigger
+language plpgsql as $$
+begin
+  if tg_op in ('UPDATE','DELETE') then
+    update progress_tasks
+       set actual_minutes =
+	   	greatest(0, actual_minutes - old.duration_minutes)
+    where id = old.progress_task_id;
+    update tasks
+       set actual_minutes =
+	   	greatest(0, actual_minutes - old.duration_minutes)
+    where id = old.task_id;
+  end if;
+  if tg_op in ('INSERT','UPDATE') then
+    update progress_tasks set actual_minutes =
+		actual_minutes + new.duration_minutes
+    where id = new.progress_task_id;
+    update tasks set actual_minutes =
+		actual_minutes + new.duration_minutes
+    where id = new.task_id;
+  end if;
+  return null;   -- trigger AFTER: giá trị trả về bị bỏ qua
+end $$;
+
+create trigger trg_time_sessions_sync
+  after insert or update or delete on time_sessions
+  for each row execute function sync_session_minutes();
+\end{sql}
+
+Khi một mục tiêu bị xóa, \code{ON DELETE SET NULL} đổi \code{progress_task_id} của các phiên về \code{NULL}. Thao tác này cũng là một \code{UPDATE} trên \code{time_sessions} nên trigger vẫn chạy; vế \enquote{cộng} không làm gì vì \code{new.progress_task_id} là \code{NULL}.
+
+Câu truy vấn~24 minh họa trigger trên mục tiêu \enquote{Chạy bộ 5km mỗi tuần} của người dùng \code{an}, trong một transaction kết thúc bằng \code{ROLLBACK} (Bảng~\ref{tab:triggerdemo}).
+
+\begin{table}[h]
+	\centering
+	\caption{actual\_minutes của mục tiêu qua từng thao tác trên time\_sessions (câu 24)}
+	\label{tab:triggerdemo}
+	\begin{tabular}{|l|c|}
+		\hline
+		\textbf{Bước} & \textbf{actual\_minutes} \\ \hline
+		Ban đầu & 35 \\ \hline
+		Sau \code{INSERT} một phiên 30 phút & 65 \\ \hline
+		Sau \code{UPDATE} phiên đó thành 50 phút & 85 \\ \hline
+		Sau \code{DELETE} phiên đó & 35 \\ \hline
+	\end{tabular}
+\end{table}
+
+Cùng transaction, tick hoàn thành công việc \enquote{Chạy bộ buổi sáng} thì \code{completed_at} được trigger \code{trg_tasks_completed_at} ghi thành thời điểm hiện tại.
+
+%----------------------------------------------------------------------------------------
+
+\section{Bảo mật dữ liệu}
+
+\begin{itemize}
+	\item \textbf{Mật khẩu} được băm ngay trong SQL bằng bcrypt của \code{pgcrypto}~\cite{Pgcrypto}: \code{crypt($1, gen_salt('bf'))}. Mỗi mật khẩu có một salt ngẫu nhiên nên hai người dùng cùng mật khẩu \code{123456} vẫn có \code{password_hash} khác nhau. Khi đăng nhập, so khớp bằng \code{password_hash = crypt($1, password_hash)}.
+	\item \textbf{Chống SQL injection:} giá trị do người dùng nhập luôn được truyền qua tham số \code{$1}, \code{$2}, \ldots, không ghép chuỗi. Tên bảng và tên cột chỉ lấy từ một danh sách cố định trong mã máy chủ.
+	\item \textbf{Cô lập dữ liệu:} mọi câu truy vấn của máy chủ đều có điều kiện \texttt{user\_id = <người đang đăng nhập>}, và máy chủ kiểm tra mục tiêu/công việc được tham chiếu phải thuộc cùng người dùng.
+\end{itemize}

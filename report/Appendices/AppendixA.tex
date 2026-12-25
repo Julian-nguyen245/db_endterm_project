@@ -1,0 +1,55 @@
+% Phụ lục A
+
+\chapter{Hướng dẫn chạy}
+\label{AppendixA}
+
+%----------------------------------------------------------------------------------------
+
+\section{Chạy file SQL gộp}
+
+File \file{flowspace_full.sql} gồm ba phần chạy nối tiếp: lược đồ, dữ liệu mẫu (5 người dùng, mật khẩu đều là \code{123456}), và các truy vấn báo cáo. Yêu cầu PostgreSQL 16 trở lên, có tiện ích \code{pgcrypto} (đi kèm bản cài đặt chuẩn).
+
+\begin{sql}
+createdb -U postgres flowspace
+psql -U postgres -d flowspace -f flowspace_full.sql
+\end{sql}
+
+\textbf{Lưu ý:}
+\begin{itemize}
+	\item File chạy \code{drop schema public cascade} ở đầu, nên cần chạy trên một database mới.
+	\item Trên Windows, gõ \code{chcp 65001} trong cmd trước khi chạy để tiếng Việt hiển thị đúng.
+	\item Có thể mở file bằng pgAdmin hoặc DBeaver và chạy toàn bộ. File không dùng lệnh riêng của \code{psql}.
+	\item Nếu chạy bằng container Docker \code{flowspace_db} (user \code{flowspace}): \code{docker exec -i flowspace_db psql -U flowspace -d flowspace < db/flowspace_full.sql}.
+\end{itemize}
+
+%----------------------------------------------------------------------------------------
+
+\section{Chạy trang web demo}
+
+Trang web cần Node.js 18 trở lên. Trong thư mục mã nguồn:
+
+\begin{sql}
+npm install
+set "DATABASE_URL=postgres://postgres:<mật khẩu>@localhost:5432/flowspace"
+npm start
+\end{sql}
+
+Sau đó mở \url{http://localhost:3000} và đăng nhập bằng một trong các tài khoản \code{an}, \code{binh}, \code{cuong}, \code{dung}, \code{em}.
+
+%----------------------------------------------------------------------------------------
+
+\section{Cấu trúc file SQL}
+
+\begin{table}[h]
+	\centering
+	\caption{Các file SQL của đồ án}
+	\label{tab:files}
+	\begin{tabularx}{\textwidth}{|l|X|}
+		\hline
+		\textbf{File} & \textbf{Nội dung} \\ \hline
+		\file{db/schema.sql} & Tạo bảng, ràng buộc, chỉ mục, hàm và trigger \\ \hline
+		\file{db/seed.sql} & Dữ liệu mẫu \\ \hline
+		\file{db/queries.sql} & 25 câu truy vấn: cơ bản (A), báo cáo thống kê (B), minh họa ràng buộc và trigger (C) \\ \hline
+		\file{db/flowspace_full.sql} & Ghép ba file trên, kèm phần mở đầu hướng dẫn \\ \hline
+	\end{tabularx}
+\end{table}

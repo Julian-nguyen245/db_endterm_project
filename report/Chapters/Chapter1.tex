@@ -1,0 +1,98 @@
+% Chương 1
+
+\chapter{TỔNG QUAN}
+\label{Chapter1}
+
+%----------------------------------------------------------------------------------------
+
+\section{Giới thiệu chung}
+
+FlowSpace là ứng dụng đa người dùng hỗ trợ quản lý tiến độ và lập kế hoạch cá nhân, chủ yếu hướng tới học sinh, sinh viên, người đi làm có nhu cầu lập kế hoạch, theo dõi tiến độ mục tiêu - học tập và công việc, quản lý thời gian biểu, tạo và lưu ghi chú. Cơ sở dữ liệu của FlowSpace được thiết kế để phục vụ đầy đủ 6 nghiệp vụ cốt lõi:
+
+\begin{itemize}
+	\item \textbf{Quản lý tài khoản, phiên làm việc và tùy chọn cá nhân:} Lưu trữ thông tin đăng nhập, lựa chọn giao diện và khung giờ làm việc, đồng thời quản lý các phiên đăng nhập bằng chuỗi token gửi kèm trong từng yêu cầu từ phía client.
+	\item \textbf{Quản lý mục tiêu (Goals):} Cho phép người dùng tạo mục tiêu theo tổng số giờ hoặc số giờ mỗi tuần, chia mục tiêu lớn thành các mục tiêu con.
+	\item \textbf{Quản lý công việc (Tasks):} Hỗ trợ theo dõi danh sách công việc gắn với ngày dự kiến làm và/hoặc hạn chót, mức ưu tiên, trạng thái hoàn thành, thời gian dự kiến và có thể liên kết với một mục tiêu lớn hơn.
+	\item \textbf{Quản lý thời khóa biểu tuần (Timetable):} Gồm lịch cố định lặp lại hằng tuần và các khối lịch chỉ diễn ra một lần.
+	\item \textbf{Ghi nhận thời gian làm việc (Time Sessions):} Lưu từng phiên làm việc thực tế với mốc bắt đầu, số phút thực hiện và ghi chú; cho phép gắn phiên với một mục tiêu hoặc một công việc hoặc cả hai.
+	\item \textbf{Quản lý ghi chú (Notes):} Cho phép tạo, sửa ghi chú có gắn thẻ và ghim lên đầu.
+\end{itemize}
+
+% Từ dữ liệu này, hệ thống cần trả lời được các câu hỏi thống kê như: mỗi người dùng đã hoàn thành bao nhiêu phần trăm công việc, ai dành nhiều thời gian nhất, thời gian được dành cho loại việc nào nhiều nhất, ngày nào trong tuần bận nhất, những công việc nào đã quá hạn.
+
+%----------------------------------------------------------------------------------------
+
+\section{Các chức năng của ứng dụng}
+
+% \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.3cm}|>{\raggedright\arraybackslash}p{2.7cm}|>{\raggedright\arraybackslash}X|}
+
+\begin{table}[H]
+	\centering
+	\caption{Các chức năng của trang web demo các bảng dữ liệu tương ứng}
+	\label{tab:chucnang}
+	\small
+	\begin{tabularx}{\textwidth}{|l|X|p{5cm}|}
+		\hline
+		\textbf{Chức năng} & \textbf{Mô tả} & \textbf{Bảng chính} \\ \hline
+		Đăng ký, đăng nhập & Tên đăng nhập và mật khẩu; có thể xóa tài khoản & \code{users}, \code{auth_sessions} \\ \hline
+		Goals & Mục tiêu theo giờ, mục tiêu con, ghi nhận thời gian & \code{progress_tasks}, \newline \code{time_sessions} \\ \hline
+		Tasks & Công việc có ngày dự kiến/hạn chót, ưu tiên, hoàn thành & \code{tasks} \\ \hline
+		Timetable & Lịch tuần: khối một lần và lịch cố định hằng tuần & \code{calendar_events}, \code{fixed_schedule_items} \\ \hline
+		Notes & Ghi chú, ghim, gắn thẻ, tìm kiếm & \code{notes} \\ \hline
+		Users & Số liệu tổng hợp của mọi tài khoản & \code{users} và các bảng khác \\ \hline
+	\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=\textwidth]{timetable.png}
+	\caption{Giao diện Timetable của ứng dụng demo}
+	\label{fig:timetable}
+\end{figure}
+
+%----------------------------------------------------------------------------------------
+
+\section{Quy tắc nghiệp vụ}
+\label{sec:quytac}
+
+Các quy tắc nghiệp vụ là cơ sở để chọn khóa, ràng buộc và trigger ở Chương~\ref{Chapter2} và Chương~\ref{Chapter3}:
+
+\begin{enumerate}
+	\item Mỗi người dùng có một tên đăng nhập duy nhất (2 - 30 ký tự). Mật khẩu không được lưu dạng thô. Có các cài đặt riêng: giao diện sáng/tối, giờ bắt đầu và kết thúc ngày làm việc (giờ kết thúc phải sau giờ bắt đầu).
+	\item Mỗi người dùng có thể không có hoặc có nhiều mục tiêu. Một mục tiêu có thể là mục tiêu con của một mục tiêu khác, nhưng chỉ cho phép một cấp (mục tiêu con không có con). Số giờ mục tiêu phải là số dương.
+	\item Mỗi công việc phải có ít nhất một trong hai: ngày dự kiến làm hoặc hạn chót. Mức ưu tiên chỉ nhận \code{low}, \code{medium}, \code{high}. Công việc có thể gắn với một mục tiêu.
+	\item Một phiên ghi nhận thời gian có thời lượng dương, có thể gắn với một mục tiêu, một công việc, hoặc cả hai. Tổng thời gian đã làm của mục tiêu/công việc phải luôn bằng tổng thời lượng các phiên gắn với nó.
+	\item Lịch cố định lặp lại vào một thứ trong tuần, bắt đầu áp dụng từ một tuần nhất định. Khối lịch một lần có ngày cụ thể và có thể gắn với một công việc. Mọi khối lịch đều phải có giờ kết thúc sau giờ bắt đầu.
+	\item Một ghi chú có thể có nhiều thẻ (tag) và có thể được ghim.
+	\item Xóa một người dùng thì xóa toàn bộ dữ liệu của người đó. Xóa một mục tiêu hoặc công việc thì không xóa dữ liệu liên quan (công việc, phiên, khối lịch) mà chỉ bỏ liên kết.
+	\item Mỗi người dùng chỉ được xem và sửa dữ liệu của chính mình.
+\end{enumerate}
+
+%----------------------------------------------------------------------------------------
+
+% \section{Các câu hỏi báo cáo}
+
+% Ngoài lưu trữ, cơ sở dữ liệu cần trả lời được các câu hỏi thống kê sau. Mỗi câu hỏi tương ứng với một truy vấn ở Chương~\ref{Chapter4}.
+
+% \begin{itemize}
+% 	\item Hệ thống có bao nhiêu người dùng, mục tiêu, công việc, tổng bao nhiêu giờ đã ghi nhận?
+% 	\item Tỉ lệ hoàn thành công việc của từng người dùng; ai có công việc quá hạn?
+% 	\item Xếp hạng người dùng theo tổng thời gian đã làm.
+% 	\item Mục tiêu nào có tiến độ cao nhất; mục tiêu nào chưa bắt đầu?
+% 	\item Thời gian được dành cho loại công việc nào nhiều nhất; ngày nào trong tuần bận nhất; thời gian thay đổi thế nào qua các tuần?
+% 	\item Thời gian ước lượng của công việc so với thời gian thực tế.
+% 	\item Mỗi người dùng có bao nhiêu giờ lịch cố định mỗi tuần; lịch tuần này phân bố ra sao?
+% 	\item Thẻ ghi chú nào được dùng nhiều nhất?
+% \end{itemize}
+
+%----------------------------------------------------------------------------------------
+
+\section{Công nghệ sử dụng}
+
+\begin{itemize}
+	\item \textbf{Hệ quản trị CSDL:} PostgreSQL 16~\cite{PostgreSQL16}, kèm tiện ích \code{pgcrypto} để băm mật khẩu~\cite{Pgcrypto}.
+	\item \textbf{Máy chủ web:} Node.js, chỉ dùng thư viện \code{http} có sẵn và thư viện \code{pg} để kết nối PostgreSQL. Mọi câu SQL dùng tham số (\code{$1}, \code{$2}, \ldots) để tránh SQL injection.
+	\item \textbf{Giao diện:} HTML, CSS và JavaScript thuần, cung cấp giao diện tương tác trực quan để minh họa luồng thêm, sửa, xóa, ghi nhận thời gian và thống kê theo người dùng.
+\end{itemize}
+
+%----------------------------------------------------------------------------------------

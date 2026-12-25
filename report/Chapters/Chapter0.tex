@@ -1,0 +1,23 @@
+% MỞ ĐẦU (Chương 0, không đánh số)
+
+\chapter*{MỞ ĐẦU}
+\addcontentsline{toc}{chapter}{MỞ ĐẦU}
+\label{Chapter0}
+
+%----------------------------------------------------------------------------------------
+
+Trong học tập và công việc hàng ngày, nhu cầu tổ chức, lập kế hoạch cho các mục tiêu dài hạn, ngắn hạn, quản lý danh sách công việc, sắp xếp thời gian biểu cố định và các sự kiện phát sinh, theo dõi thời gian thực hiện và lưu trữ ghi chú ngày càng trở nên cần thiết. Nếu các dữ liệu này được quản lý rời rạc trên nhiều công cụ khác nhau, người dùng sẽ khó duy trì tính nhất quán, dễ bỏ sót công việc hoặc thiếu số liệu tổng hợp khách quan để đánh giá hiệu suất cá nhân. Do đó, việc xây dựng một cơ sở dữ liệu quan hệ chặt chẽ, bảo đảm toàn vẹn nghiệp vụ và hỗ trợ truy vấn phân tích ngay ở tầng hệ quản trị cơ sở dữ liệu là một bài toán thực tiễn và phù hợp với môn học.
+
+Từ các lý do trên, nhóm quyết định thực hiện đề tài \textbf{Thiết kế và cài đặt cơ sở dữ liệu cho FlowSpace - ứng dụng quản lý tiến độ cá nhân}. Ứng dụng cho phép lập kế hoạch cá nhân theo các mục tiêu (Goals), công việc (Tasks), thời khóa biểu (Timetable) và ghi chú (Notes). Thay vì chỉ thiết kế trên giấy hoặc sử dụng các nền tảng đám mây có sẵn, nhóm đã triển khai cục bộ trên PostgreSQL 16 (đóng gói bằng Docker), kết hợp backend viết bằng Node.js thuần và giao diện web cơ bản nhằm trực quan hóa và kiểm chứng trực tiếp hoạt động của tầng cơ sở dữ liệu.
+
+Báo cáo trình bày xuyên suốt từ bước phân tích yêu cầu, thiết kế mô hình thực thể - liên kết (ERD), chuẩn hóa lược đồ quan hệ đầy đủ khóa chính, khóa ngoại, ràng buộc, chỉ mục và trigger tự động hóa, đến việc xây dựng bộ dữ liệu mẫu và các câu lệnh truy vấn SQL trên cơ sở dữ liệu, từ đó phát triển thành một trang web demo nhỏ để thao tác với dữ liệu và kiểm thử các ràng buộc, trigger. Bố cục cụ thể gồm 5 chương và 2 phụ lục:
+
+\begin{itemize}
+	\item \textbf{Chương 1:} tổng quan đề tài, mục tiêu, các chức năng và yêu cầu về dữ liệu.
+	\item \textbf{Chương 2:} phân tích yêu cầu và thiết kế cơ sở dữ liệu: mô hình ER, lược đồ quan hệ và phân tích chuẩn hóa.
+	\item \textbf{Chương 3:} cài đặt cơ sở dữ liệu: các ràng buộc toàn vẹn, chính sách xóa của khóa ngoại và các trigger.
+	\item \textbf{Chương 4:} trình bày, giải thích các câu truy vấn SQL và báo cáo thống kê rút ra từ dữ liệu mẫu.
+	\item \textbf{Chương 5:} tổng kết kết quả đạt được cùng các hạn chế còn lại và đề xuất các hướng phát triển trong tương lai.
+	\item \textbf{Phụ lục A:} hướng dẫn chạy file SQL, thao tác trên trang web và cấu trúc các file SQL.
+	\item \textbf{Phụ lục B:} toàn bộ mã nguồn lược đồ cơ sở dữ liệu (\file{db/schema.sql}).
+\end{itemize}

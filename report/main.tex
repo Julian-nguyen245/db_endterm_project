@@ -1,0 +1,293 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Khóa luận tốt nghiệp/Tiểu luận 
+% LaTeX Template
+% Phiên bản 1.0 (tạo ra ngày 05/10/2022)
+%
+% Template này có thể được download tại:
+% https://github.com/cpc1996/HUS-Dissertation-Template
+%
+% Phiên bản 1.0 được chỉnh sửa bởi:
+% Công Phương Cao (congphuongcao@gmail.com)
+% Nguyễn Cảnh Việt (vietncp@gmail.com)
+%
+% Template được tham khảo từ một phiên bản template của:
+% Steve Gunn (http://users.ecs.soton.ac.uk/srg/softwaretools/document/templates/)
+% Sunil Patel (http://www.sunilpatel.co.uk/thesis-template/)
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+%----------------------------------------------------------------------------------------
+%	(KHÔNG CHỈNH SỬA PHẦN NÀY)
+%
+%	PHẦN 1: CÁC PACKAGE CƠ BẢN VÀ CÁC TÙY CHỈNH VĂN BẢN
+%----------------------------------------------------------------------------------------
+
+\documentclass[
+12pt,
+oneside,
+english,
+doublespacing,
+nolistspacing,
+liststotoc,
+parskip,
+headsepline,
+chapterinoneline,
+]{HUSdissertation}
+
+% \usepackage[utf8]{inputenc} 
+\usepackage[utf8]{vietnam} 
+%\usepackage[T1]{fontenc}
+
+\usepackage{mathptmx}
+\usepackage{amsmath}
+\allowdisplaybreaks
+
+%https://www.overleaf.com/learn/latex/Biblatex_citation_styles
+%\usepackage[backend=bibtex,style=authoryear,natbib=true]{biblatex}
+\usepackage[backend=bibtex,style=numeric,citestyle=ieee,natbib=true]{biblatex}
+
+\addbibresource{main.bib}
+
+\usepackage[autostyle=true]{csquotes}
+
+
+%----------------------------------------------------------------------------------------
+%	PHẦN 2: CÁC PACKAGE BỔ TRỢ THÊM VÀO TRONG QUÁ TRÌNH BIÊN SOẠN
+%----------------------------------------------------------------------------------------
+
+\RequirePackage{setlst}		% Liệt kê/trích dẫn code
+
+\usepackage{multirow}
+\usepackage{subfigure}
+\usepackage[fontsize=13pt]{scrextend}
+
+%https://www.sascha-frank.com/latex-font-size.html
+%https://tex.stackexchange.com/questions/103286/how-to-change-section-subsection-font-size
+\usepackage{titlesec}
+
+\titleformat{\section}
+{\normalfont\fontsize{13}{13}\bfseries}{\thesection}{1em}{}
+
+\titleformat{\subsection}
+{\normalfont\fontsize{13}{13}\bfseries\itshape}{\thesubsection}{1em}{}
+
+%https://tex.stackexchange.com/questions/351961/how-to-indent-code-in-beginverbatim
+\usepackage{fvextra} 		% Fancy Verbatim
+\fvset{tabsize=4,vspace=0pt,fontsize=\footnotesize}
+
+\usepackage{longtable} 		% Bảng dài - Long table
+
+\usepackage[figuresright]{rotating} % Bảng ngang - Sideways table
+\usepackage{tabularx}
+
+\usepackage{fontawesome5} 	% Các biểu tượng, ký hiệu đặc biệt
+
+\usepackage{tikz} 			% Vẽ hình
+\usetikzlibrary{calc}
+
+\usepackage{indentfirst}	% Lùi đầu dòng ở đầu đoạn văn
+\setlength{\parindent}{0.5cm}
+
+% ---- Bổ sung cho báo cáo FlowSpace ----
+\usepackage{pgfplots}		% Biểu đồ cột cho phần báo cáo thống kê
+\pgfplotsset{compat=1.18, /pgf/number format/use comma}
+\usepackage{array}
+\usepackage{float}
+
+% Tên bảng, tên cột, lệnh SQL viết liền trong câu (gõ được dấu _ trực tiếp)
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\file}[1]{\texttt{\bfseries\detokenize{#1}}}
+
+% Khối mã SQL: dùng Verbatim (fancyvrb) vì listings không xử lý được chữ tiếng Việt UTF-8 khi dịch bằng pdflatex
+\DefineVerbatimEnvironment{sql}{Verbatim}{frame=single,framesep=2mm,fontsize=\footnotesize,baselinestretch=1,breaklines=true}
+
+% Chèn ảnh chụp màn hình nếu đã có file, nếu chưa có thì hiện khung chờ
+\newcommand{\screenshot}[3][0.9\textwidth]{%
+	\IfFileExists{Figures/screens/#2}%
+		{\includegraphics[width=#1]{screens/#2}}%
+		{\fbox{\parbox[c][4cm][c]{#1}{\centering\small Chèn ảnh chụp màn hình: \texttt{Figures/screens/\detokenize{#2}}\\ (#3)}}}%
+}
+
+%----------------------------------------------------------------------------------------
+%	PHẦN 3: THÔNG TIN VỀ Khóa luận tốt nghiệp/Tiểu luận (THESIS INFORMATION)
+%----------------------------------------------------------------------------------------
+
+\author{Nhóm}
+\thesistitle{Thiết kế và cài đặt cơ sở dữ liệu cho \\ ứng dụng quản lý tiến độ cá nhân}
+
+\supervisor{GS.TS. Nguyễn Thế Toàn}
+\supervisorr{}
+
+\field{Khoa Vật lý}
+\program{Chương trình đào tạo chuẩn}
+\doctype{Báo cáo cuối kỳ môn Hệ quản trị cơ sở dữ liệu}
+
+\university{\href{http://hus.vnu.edu.vn}{Trường Đại học Khoa học Tự nhiên}}
+\department{\href{http://hus.vnu.edu.vn}{Khoa Vật lý}}
+
+\AtBeginDocument{
+	\hypersetup{pdftitle=\ttitle}
+	\hypersetup{pdfauthor=\authorname}
+}
+
+% \includeonly{Chapters/Chapter1}
+
+\begin{document}
+
+\lstset{style=codeC}	% Thiết lập ngôn ngữ C/C++ là ngôn ngữ mặc định cho phần liệt kê souce code của cả bài
+
+\frontmatter 			% Sử dụng hệ thống đánh số La Mã (i, ii, iii, iv...) cho những trang trước phần mục lục
+
+\pagestyle{plain} 
+
+
+%----------------------------------------------------------------------------------------
+%	(KHÔNG CHỈNH SỬA PHẦN NÀY)
+%
+%	PHẦN 4: TRANG TIÊU ĐỀ/TRANG BÌA (TITLE PAGE)
+%----------------------------------------------------------------------------------------
+
+% TRANG BÌA CHÍNH:
+\include{main-cover}
+
+% TRANG BÌA PHỤ:
+\include{sub-cover}
+
+
+%----------------------------------------------------------------------------------------
+%	PHẦN 5: DANH NGÔN (QUOTES)
+%----------------------------------------------------------------------------------------
+
+% (Báo cáo môn học: bỏ phần danh ngôn)
+
+
+%----------------------------------------------------------------------------------------
+%	PHẦN 6: LỜI CẢM ƠN (ACKNOWLEDGEMENTS)
+%----------------------------------------------------------------------------------------
+
+\begin{acknowledgements}
+	\addchaptertocentry{\acknowledgementname}
+	\thispagestyle{empty}
+
+\end{acknowledgements}
+
+\clearpage
+
+
+\textbf{Nhóm sinh viên thực hiện}
+
+\vspace{0.5cm}
+
+\begin{center}
+\renewcommand{\tabularxcolumn}[1]{m{#1}}
+\begin{tabularx}{\textwidth}{|c|c|>{\raggedright\arraybackslash}X|c|}
+\hline
+\textbf{Họ và tên} & \textbf{Mã sinh viên} & \multicolumn{1}{c|}{\textbf{Vai trò}} & \textbf{Tỷ lệ đóng góp} \\
+\hline
+Tô Quang Hân & 23001605 & Kiểm thử chức năng và ràng buộc, viết báo cáo, slide & ?\\
+Nguyễn Trung Hiếu & 23001606 & ? & ?\\
+\hline
+\end{tabularx}
+\end{center}
+
+\clearpage
+
+%----------------------------------------------------------------------------------------
+%	(KHÔNG CHỈNH SỬA PHẦN NÀY)
+%
+%	PHẦN 7: MỤC LỤC (LIST OF CONTENTS/FIGURES/TABLES PAGES)
+%----------------------------------------------------------------------------------------
+
+\begin{spacing}{1.15}
+	\tableofcontents 	% In ra mục lục chính
+\end{spacing}
+
+\begin{spacing}{1.15}
+	\listoffigures 		% In ra danh sách hình vẽ
+\end{spacing}
+
+\begin{spacing}{1.15}
+	\listoftables		% In ra danh sách bảng
+\end{spacing}
+
+
+%----------------------------------------------------------------------------------------
+%	PHẦN 8: DANH SÁCH TÊN VIẾT TẮT (ABBREVIATIONS)
+%----------------------------------------------------------------------------------------
+
+\begin{abbreviations}{ll} % Thêm danh sách tên viết tắt (dưới dạng một bảng có 2 cột)
+
+\textbf{3NF}  & Third Normal Form (dạng chuẩn 3)\\
+\textbf{API}  & Application Programming Interface\\
+\textbf{BCNF} & Boyce--Codd Normal Form (dạng chuẩn Boyce--Codd)\\
+\textbf{CSDL} & Cơ sở dữ liệu\\
+\textbf{CTE}  & Common Table Expression (biểu thức bảng tạm, mệnh đề \texttt{WITH})\\
+\textbf{DDL}  & Data Definition Language (ngôn ngữ định nghĩa dữ liệu)\\
+\textbf{DML}  & Data Manipulation Language (ngôn ngữ thao tác dữ liệu)\\
+\textbf{ER}   & Entity -- Relationship (mô hình thực thể -- liên kết)\\
+\textbf{FK}   & Foreign Key (khóa ngoại)\\
+\textbf{PK}   & Primary Key (khóa chính)\\
+\textbf{RLS}  & Row Level Security (bảo mật cấp dòng)\\
+\textbf{SQL}  & Structured Query Language\\
+\textbf{UUID} & Universally Unique Identifier\\
+
+\end{abbreviations}
+
+% (Báo cáo môn học: bỏ PHẦN 9 - hằng số vật lý và PHẦN 10 - danh sách ký hiệu)
+
+
+%----------------------------------------------------------------------------------------
+%	(KHÔNG CHỈNH SỬA PHẦN NÀY)
+%
+%	PHẦN 11: LỜI ĐỀ TẶNG (DEDICATION)
+%----------------------------------------------------------------------------------------
+
+%\dedicatory{Dành tặng/Dành cho/Gửi tới\ldots} 
+
+
+%----------------------------------------------------------------------------------------
+%	PHẦN 12: NỘI DUNG/CÁC CHƯƠNG Khóa luận tốt nghiệp/Tiểu luận (THESIS CONTENT - CHAPTERS)
+%----------------------------------------------------------------------------------------
+
+\mainmatter % Bắt đầu đánh số trang (1,2,3...)
+
+\pagestyle{plain}
+
+% Hãy thêm những chương (chapter) của khóa luận/tiểu luận vào thư mục Chapters
+% Hãy bỏ chú thích những dòng nếu bạn đã bổ sung những chương vào
+
+\include{Chapters/Chapter0}	% Mở đầu
+\include{Chapters/Chapter1}	% Đề bài và phân tích yêu cầu
+\include{Chapters/Chapter2}	% Thiết kế cơ sở dữ liệu
+\include{Chapters/Chapter3}	% Cài đặt: ràng buộc, trigger
+\include{Chapters/Chapter4}	% Truy vấn và báo cáo thống kê
+\include{Chapters/Chapter5}	% Kết quả, đánh giá, hướng phát triển
+
+
+%----------------------------------------------------------------------------------------
+%	(KHÔNG CHỈNH SỬA PHẦN NÀY)
+%
+%	PHẦN 13: TÀI LIỆU THAM KHẢO
+%----------------------------------------------------------------------------------------
+
+\begin{spacing}{1.15}
+	\printbibliography[heading=bibintoc, title=Tài liệu tham khảo] % In ra tài liệu tham khảo
+\end{spacing}
+
+
+%----------------------------------------------------------------------------------------
+%	PHẦN 14: PHỤ LỤC (THESIS CONTENT - APPENDICES)
+%----------------------------------------------------------------------------------------
+
+\appendix % Nói với LaTeX rằng những chương về sau được tính là phụ lục
+
+% Hãy thêm những phụ lục (appendix) của khóa luận/tiểu luận vào thư mục Appendices
+% Hãy bỏ chú thích những dòng nếu bạn đã bổ sung những phụ lục vào
+
+\include{Appendices/AppendixA}	% Hướng dẫn chạy
+\include{Appendices/AppendixB}	% Mã nguồn schema.sql
+
+%----------------------------------------------------------------------------------------
+
+\end{document}  

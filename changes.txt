@@ -130,6 +130,14 @@ TÍNH NĂNG MỚI (thêm ngày 23/12/2026, không đổi database)
     5. Đăng nhập lại tài khoản đó: báo sai tên đăng nhập hoặc mật khẩu. Đăng nhập an, vào Users: không còn tài khoản vừa xóa.
 
 ======================================================================
+DỮ LIỆU MẪU BỔ SUNG (ngày 24/12/2026, chuẩn bị báo cáo cuối kỳ)
+======================================================================
+- db/seed.sql: thêm một khối ở CUỐI file, không sửa dòng cũ. Bản cũ được giữ ở db/seed.sql.bak.
+- Thêm 3 user cuong / dung / em (mật khẩu 123456), mỗi người có goal (có goal con), task (đã xong, quá hạn, chưa xong), lịch cố định, khối lịch, ghi chú và các phiên ghi giờ rải trong 4 tuần gần nhất. Mục đích: các truy vấn thống kê trong báo cáo có số liệu.
+- Không chèn actual_minutes; trigger tự cộng từ time_sessions.
+- Cách nạp lại: chạy lại schema.sql rồi seed.sql.
+
+======================================================================
 GHI CHÚ, CHƯA SỬA (không nghiêm trọng)
 ======================================================================
 - Bảng auth_sessions không bao giờ được dọn và token không có hạn dùng.

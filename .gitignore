@@ -1,3 +1,19 @@
 node_modules/
 *.log
 drive-download-20261219T044115Z-1-001/
+
+# File sinh ra khi biên dịch báo cáo LaTeX
+report/**/*.aux
+report/*.bbl
+report/*.blg
+report/*.bcf
+report/*.run.xml
+report/*.fls
+report/*.fdb_latexmk
+report/*.out
+report/*.toc
+report/*.lof
+report/*.lot
+report/*.synctex.gz
+report/main-blx.bib
+report/.tmp/

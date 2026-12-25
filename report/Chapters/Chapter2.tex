@@ -1,0 +1,129 @@
+% Chương 2
+
+\chapter{THIẾT KẾ CƠ SỞ DỮ LIỆU}
+\label{Chapter2}
+
+%----------------------------------------------------------------------------------------
+
+\section{Các thực thể}
+
+Qua phân tích yêu cầu và các quy tắc nghiệp vụ (Mục~\ref{sec:quytac}), nhóm xác định 8 thực thể. Mỗi thực thể là một bảng (Bảng~\ref{tab:thucthe}).
+
+\begin{table}[H]
+	\centering
+	\caption{Các thực thể và số bản ghi trong dữ liệu mẫu}
+	\label{tab:thucthe}
+	\small
+	\begin{tabularx}{\textwidth}{|l|X|c|}
+		\hline
+		\textbf{Bảng} & \textbf{Ý nghĩa} & \textbf{Số dòng mẫu} \\ \hline
+		\code{users} & Tài khoản người dùng, cài đặt cá nhân & 5 \\ \hline
+		\code{auth_sessions} & Phiên đăng nhập: mỗi token ứng với một người dùng & 0 \\ \hline
+		\code{progress_tasks} & Mục tiêu (Goals); mục tiêu con trỏ về mục tiêu cha qua \code{parent_goal_id} & 16 \\ \hline
+		\code{tasks} & Công việc có ngày dự kiến và/hoặc hạn chót & 22 \\ \hline
+		\code{calendar_events} & Khối lịch một lần trên Timetable & 8 \\ \hline
+		\code{fixed_schedule_items} & Lịch cố định lặp lại hằng tuần & 12 \\ \hline
+		\code{time_sessions} & Các lần ghi nhận thời gian làm việc & 30 \\ \hline
+		\code{notes} & Ghi chú, có mảng thẻ \code{tags} & 11 \\ \hline
+	\end{tabularx}
+\end{table}
+
+Bảng \code{auth_sessions} không có dữ liệu mẫu vì token chỉ được tạo khi người dùng đăng nhập trên web.
+
+Tên bảng \code{progress_tasks} được giữ nguyên từ ứng dụng gốc để mã nguồn hai bản không lệch nhau; trong báo cáo, bảng này được gọi là \emph{mục tiêu}.
+
+%----------------------------------------------------------------------------------------
+
+\section{Các mối liên kết}
+
+Bảng~\ref{tab:lienket} mô tả các mối liên kết, quan hệ và hành vi khi xóa bản ghi cha.
+
+\begin{table}[H]
+	\centering
+	\caption{Các mối liên kết giữa các thực thể}
+	\label{tab:lienket}
+	\small
+	\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{9cm}|X|l|}
+		\hline
+		\textbf{Liên kết} & \textbf{Quan hệ} & \textbf{Khi xóa bản ghi cha} \\ \hline
+		\code{users} sở hữu \code{auth_sessions}, \code{progress_tasks}, \code{tasks}, \code{calendar_events}, \code{fixed_schedule_items}, \code{time_sessions}, \code{notes} & 1 -- N & \code{CASCADE} \\ \hline
+		\code{progress_tasks} là cha của \code{progress_tasks} (tự tham chiếu) & 1 -- N & \code{SET NULL} \\ \hline
+		\code{progress_tasks} chứa \code{tasks} (tùy chọn) & 1 -- N & \code{SET NULL} \\ \hline
+		\code{progress_tasks} được ghi giờ bởi \code{time_sessions} (tùy chọn) & 1 -- N & \code{SET NULL} \\ \hline
+		\code{tasks} được xếp vào \code{calendar_events} (tùy chọn) & 1 -- N & \code{SET NULL} \\ \hline
+		\code{tasks} được ghi giờ bởi \code{time_sessions} (tùy chọn) & 1 -- N & \code{SET NULL} \\ \hline
+	\end{tabularx}
+\end{table}
+
+Mỗi bản ghi phải thuộc về đúng một người dùng (\code{user_id NOT NULL}). Các liên kết còn lại là tùy chọn: khóa ngoại được phép \code{NULL}. Ví dụ một phiên ghi giờ có thể chỉ gắn với mục tiêu, chỉ gắn với công việc, gắn cả hai, hoặc không gắn gì.
+
+%----------------------------------------------------------------------------------------
+
+\section{Sơ đồ thực thể -- liên kết}
+
+Hình~\ref{fig:er} là sơ đồ ER dạng bảng: mỗi khung là một bảng với đầy đủ cột, kiểu dữ liệu, khóa chính (PK) và khóa ngoại (FK); các đường nối ghi bản số 1 -- N.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=\textwidth]{er-model.png}
+	\caption{Sơ đồ ER của cơ sở dữ liệu FlowSpace}
+	\label{fig:er}
+\end{figure}
+
+%----------------------------------------------------------------------------------------
+
+\section{Lược đồ quan hệ}
+
+Lược đồ quan hệ được viết theo quy ước: khóa chính \underline{gạch chân}, khóa ngoại \textit{in nghiêng} và ghi bảng được tham chiếu.
+
+\begin{itemize}
+	\item \textbf{users}(\underline{id}, username, password\_hash, display\_name, theme, work\_start\_hour, \newline work\_end\_hour, created\_at)
+	\item \textbf{auth\_sessions}(\underline{token}, \textit{user\_id} $\rightarrow$ users, created\_at)
+	\item \textbf{progress\_tasks}(\underline{id}, \textit{user\_id} $\rightarrow$ users, \textit{parent\_goal\_id} $\rightarrow$ progress\_tasks, title, description, target\_minutes, weekly\_target\_minutes, actual\_minutes, duration\_days, category, color, created\_at, updated\_at)
+	\item \textbf{tasks}(\underline{id}, \textit{user\_id} $\rightarrow$ users, \textit{progress\_task\_id} $\rightarrow$ progress\_tasks, title, description, completed, date, deadline, priority, estimated\_minutes, actual\_minutes, category, completed\_at, created\_at, updated\_at)
+	\item \textbf{calendar\_events}(\underline{id}, \textit{user\_id} $\rightarrow$ users, \textit{task\_id} $\rightarrow$ tasks, title, description, date, start\_time, end\_time, color, category)
+	\item \textbf{fixed\_schedule\_items}(\underline{id}, \textit{user\_id} $\rightarrow$ users, day\_of\_week, title, description, start\_time, end\_time, color, category, start\_week)
+	\item \textbf{time\_sessions}(\underline{id}, \textit{user\_id} $\rightarrow$ users, \textit{progress\_task\_id} $\rightarrow$ progress\_tasks, \textit{task\_id} $\rightarrow$ tasks, title, start\_time, duration\_minutes, note)
+	\item \textbf{notes}(\underline{id}, \textit{user\_id} $\rightarrow$ users, title, content, tags, pinned, created\_at, updated\_at)
+\end{itemize}
+
+Bảng \code{users} có thêm khóa ứng viên \code{username} (ràng buộc \code{UNIQUE}).
+
+%----------------------------------------------------------------------------------------
+
+\section{Các quyết định thiết kế}
+
+\subsection{Khóa chính dạng UUID}
+
+Mọi bảng (trừ \code{auth_sessions}) dùng khóa chính \code{uuid} sinh bằng \\ \code{gen_random_uuid()}. So với số tự tăng, UUID không để lộ số lượng bản ghi và không đoán được khóa của người dùng khác qua địa chỉ API (ví dụ \code{/api/tasks/5} thì dễ thử \code{/api/tasks/6}). Bảng \code{auth_sessions} dùng chính chuỗi token ngẫu nhiên làm khóa chính.
+
+\subsection{Gộp cài đặt vào bảng users}
+
+Ứng dụng gốc có bảng \code{settings} riêng, quan hệ 1 -- 1 với người dùng. Vì mỗi người dùng có đúng một bộ cài đặt và các cột cài đặt phụ thuộc hàm vào \code{id} của người dùng, nhóm gộp chúng (\code{theme}, \code{work_start_hour}, \code{work_end_hour}) vào bảng \code{users}. Cách này bớt một phép nối mà không gây dư thừa dữ liệu.
+
+\subsection{Thẻ ghi chú lưu bằng mảng}
+
+Cột \code{notes.tags} có kiểu \code{text[]}. Về lý thuyết đây là thuộc tính đa trị, chưa đạt dạng chuẩn 1 chặt chẽ; cách chuẩn hóa đầy đủ là tách thành bảng \code{tags} và bảng nối \code{note_tags}. Nhóm chọn mảng vì thẻ chỉ là nhãn tự do, không có thuộc tính riêng, và PostgreSQL hỗ trợ truy vấn mảng tốt (\code{= ANY(tags)}, \code{unnest(tags)}, có thể đánh chỉ mục GIN). Câu truy vấn~20 ở Chương~\ref{Chapter4} cho thấy vẫn thống kê được theo thẻ.
+
+\subsection{Cột suy diễn actual\_minutes}
+
+\code{progress_tasks.actual_minutes} và \code{tasks.actual_minutes} là \textbf{dữ liệu suy diễn}: giá trị bằng tổng \code{duration_minutes} của các phiên trong \code{time_sessions}. Lưu cột này là một quyết định \emph{phi chuẩn hóa có chủ đích}: giao diện cần hiển thị tiến độ của mọi mục tiêu ở mọi lần tải trang, nên đọc sẵn một cột rẻ hơn nhiều so với cộng lại các phiên mỗi lần. Để tránh sai lệch, cột này \textbf{không bao giờ} được ghi trực tiếp: máy chủ không cho phép ghi cột này, và trigger \code{trg_time_sessions_sync} (Mục~\ref{sec:trigger}) tự cộng/trừ mỗi khi phiên thay đổi. Câu truy vấn~6 trong \file{queries.sql} kiểm tra lại tính nhất quán; kết quả rỗng nghĩa là không có sai lệch.
+
+\subsection{Quy ước thứ trong tuần}
+
+\code{fixed_schedule_items.day_of_week} dùng quy ước 0 = Thứ Hai, \ldots, 6 = Chủ Nhật để khớp với cách hiển thị tuần bắt đầu từ Thứ Hai. Quy ước này khác với \code{EXTRACT(DOW)} của PostgreSQL (0 = Chủ Nhật), nên khi so sánh với ngày cụ thể phải dùng \code{EXTRACT(ISODOW FROM date) - 1}. Quy ước được ghi lại bằng \code{COMMENT ON COLUMN} ngay trong lược đồ.
+
+%----------------------------------------------------------------------------------------
+
+\section{Phân tích chuẩn hóa}
+
+Ở mỗi bảng, khóa chính là một cột duy nhất (\code{id} hoặc \code{token}), và phụ thuộc hàm chính là \code{id} $\rightarrow$ mọi cột còn lại. Riêng bảng \code{users} có thêm \code{username} $\rightarrow$ mọi cột còn lại.
+
+\begin{itemize}
+	\item \textbf{Dạng chuẩn 1:} mọi cột chứa giá trị nguyên tố, trừ \code{notes.tags} (đã giải thích ở trên).
+	\item \textbf{Dạng chuẩn 2:} khóa chính chỉ gồm một cột nên không có phụ thuộc bộ phận.
+	\item \textbf{Dạng chuẩn 3:} không có phụ thuộc bắc cầu trong từng bảng. Ví dụ \code{tasks} chỉ lưu \code{progress_task_id}, không lưu tên hay màu của mục tiêu; muốn lấy tên mục tiêu thì nối bảng. \code{tasks.category} là thuộc tính riêng của công việc (có thể khác category của mục tiêu), không suy ra từ \code{progress_task_id}.
+	\item \textbf{BCNF:} trong \code{users}, vế trái của mỗi phụ thuộc hàm (\code{id} hoặc \code{username}) đều là khóa ứng viên; các bảng khác chỉ có khóa chính làm vế trái.
+\end{itemize}
+
+Ngoại lệ duy nhất là cột suy diễn \code{actual_minutes}. Đây là dư thừa \emph{giữa các bảng}, không phải phụ thuộc trong một bảng; nhóm chấp nhận nó và dùng trigger để giữ nhất quán.
