@@ -93,6 +93,7 @@ Các quy tắc nghiệp vụ là cơ sở để chọn khóa, ràng buộc và t
 	\item \textbf{Hệ quản trị CSDL:} PostgreSQL 16~\cite{PostgreSQL16}, kèm tiện ích \code{pgcrypto} để băm mật khẩu~\cite{Pgcrypto}.
 	\item \textbf{Máy chủ web:} Node.js, chỉ dùng thư viện \code{http} có sẵn và thư viện \code{pg} để kết nối PostgreSQL. Mọi câu SQL dùng tham số (\code{$1}, \code{$2}, \ldots) để tránh SQL injection.
 	\item \textbf{Giao diện:} HTML, CSS và JavaScript thuần, cung cấp giao diện tương tác trực quan để minh họa luồng thêm, sửa, xóa, ghi nhận thời gian và thống kê theo người dùng.
+	\item \textbf{Môi trường chạy:} Docker Compose dựng một container (\code{flowspace_db}, cổng 5433) để cô lập và đồng bộ môi trường PostgreSQL 16 giữa các máy cài đặt, tránh xung đột với cổng mặc định 5432.
 \end{itemize}
 
 %----------------------------------------------------------------------------------------

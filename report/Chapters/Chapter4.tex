@@ -3,6 +3,52 @@
 \chapter{TRUY VẤN VÀ BÁO CÁO THỐNG KÊ}
 \label{Chapter4}
 
+Dữ liệu mẫu trong file \file{db/seed.sql} gồm 104 bản ghi của 5 người dùng.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Các hoạt động chính của 5 người dùng mẫu}
+	\label{tab:seed_activities}
+	\small
+	\renewcommand{\arraystretch}{1.2}
+	\begin{tabular}{|c|c|}
+		\hline
+		\textbf{Người dùng (User)} & \textbf{Hoạt động chính} \\ \hline
+		\code{an}    & Làm đồ án CSDL, chạy bộ \\ \hline
+		\code{binh}  & Luyện IELTS, đọc sách \\ \hline
+		\code{cuong} & Làm đồ án Web, tập gym \\ \hline
+		\code{dung}  & Thực tập, đọc sách, học tiếng Nhật \\ \hline
+		\code{em}    & Ôn thi Giải tích, học guitar \\ \hline
+	\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+	\centering
+	\caption{Số lượng bản ghi theo từng người dùng trong dữ liệu mẫu}
+	\label{tab:seed_counts}
+	\footnotesize
+	\setlength{\tabcolsep}{4pt}
+	\renewcommand{\arraystretch}{1.25}
+	\begin{tabular}{|c|c|c|c|c|c|c|}
+		\hline
+		\begin{tabular}{@{}c@{}}\textbf{Người dùng}\\\textbf{(User)}\end{tabular} &
+		\begin{tabular}{@{}c@{}}\textbf{Mục tiêu}\\\textbf{(Goals)}\end{tabular} &
+		\begin{tabular}{@{}c@{}}\textbf{Công việc}\\\textbf{(Tasks)}\end{tabular} &
+		\begin{tabular}{@{}c@{}}\textbf{Phiên làm việc}\\\textbf{(Time Sessions)}\end{tabular} &
+		\begin{tabular}{@{}c@{}}\textbf{Lịch cố định}\\\textbf{(Fixed Schedule)}\end{tabular} &
+		\begin{tabular}{@{}c@{}}\textbf{Lịch một lần}\\\textbf{(Calendar Events)}\end{tabular} &
+		\begin{tabular}{@{}c@{}}\textbf{Ghi chú}\\\textbf{(Notes)}\end{tabular} \\ \hline
+		\code{an}    & 4 & 5 & 4 & 3 & 3 & 2 \\ \hline
+		\code{binh}  & 2 & 3 & 2 & 2 & 2 & 1 \\ \hline
+		\code{cuong} & 3 & 5 & 9 & 2 & 1 & 3 \\ \hline
+		\code{dung}  & 4 & 5 & 8 & 3 & 1 & 3 \\ \hline
+		\code{em}    & 3 & 4 & 7 & 2 & 1 & 2 \\ \hline
+		\textbf{Tổng} & \textbf{16} & \textbf{22} & \textbf{30} & \textbf{12} & \textbf{8} & \textbf{11} \\ \hline
+	\end{tabular}
+\end{table}
+
+\textbf{Lưu ý về số liệu:} Ngày tháng trong dữ liệu mẫu tính theo \code{current_date} và \code{now()}, nên chạy vào ngày nào cũng có công việc quá hạn và lịch của tuần hiện tại. Các bảng kết quả dưới đây là kết quả chạy thật ngày \textbf{24/12/2026}. Chạy vào ngày khác thì các cột ngày tháng thay đổi, nhưng tổng số giờ và số lượng giữ nguyên. Riêng câu 14 và câu 22 có thể khác, vì thứ trong tuần của các ngày thay đổi.
+
 Các câu truy vấn nằm trong file \file{db/queries.sql}, gồm ba phần:
 \begin{itemize}
 	\item \textbf{Câu 1-8}: truy vấn cơ bản, in bảng, phép nối, tự nối và kiểm tra trigger.
@@ -11,8 +57,6 @@ Các câu truy vấn nằm trong file \file{db/queries.sql}, gồm ba phần:
 \end{itemize}
 
 File chỉ đọc dữ liệu: các câu 23-25 đều chạy trong transaction có \code{ROLLBACK} hoặc trong khối bắt lỗi, nên chạy xong dữ liệu vẫn như cũ.
-
-\textbf{Lưu ý về số liệu.} Các bảng kết quả dưới đây là kết quả chạy thật ngày \textbf{24/12/2026} trên 5 người dùng mẫu. Chạy vào ngày khác thì các cột ngày tháng thay đổi theo, nhưng các tổng số giờ và số lượng giữ nguyên. Riêng câu 14 và câu 22 có thể khác, vì thứ trong tuần của các ngày thay đổi.
 
 \begin{table}[h]
 	\centering
@@ -303,6 +347,7 @@ Thứ Tư là ngày làm việc nhiều nhất (14,0 giờ, 8 phiên), Thứ Nă
 
 \code{DATE_TRUNC('week', ...)} đưa mọi thời điểm về Thứ Hai đầu tuần, nên gom nhóm theo giá trị này là gom theo tuần. Chỉ lấy 4 tuần gần nhất.
 
+\newpage
 \begin{sql}
 select
 	date_trunc('week', s.start_time)::date as tuan_bat_dau,
@@ -354,6 +399,7 @@ Thời gian tăng đều qua các tuần. Tuần gần nhất có cả 5 ngườ
 
 Trong PostgreSQL, hiệu của hai giá trị \code{date} là một số nguyên (số ngày), nên \code{current_date - deadline} cho ngay số ngày trễ.
 
+\newpage
 \begin{sql}
 select
 	u.username, t.title, t.deadline,
