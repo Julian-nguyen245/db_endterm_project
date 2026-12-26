@@ -19,7 +19,7 @@ psql -U postgres -d flowspace -f flowspace_full.sql
 	\item File chạy \code{drop schema public cascade} ở đầu, nên cần chạy trên một database mới.
 	\item Trên Windows, gõ \code{chcp 65001} trong cmd trước khi chạy để tiếng Việt hiển thị đúng.
 	\item Có thể mở file bằng pgAdmin hoặc DBeaver và chạy toàn bộ. File không dùng lệnh riêng của \code{psql}.
-	\item Nếu chạy bằng container Docker \code{flowspace_db} (user \code{flowspace}): \code{docker exec -i flowspace_db psql -U flowspace -d flowspace < db/flowspace_full.sql}.
+	\item Nếu chạy bằng container Docker \code{flowspace_db} (user \code{flowspace}): \\ \code{docker exec -i flowspace_db psql -U flowspace} \\ \code{-d flowspace < db/flowspace_full.sql}.
 \end{itemize}
 
 %----------------------------------------------------------------------------------------
@@ -30,7 +30,8 @@ Trang web cần Node.js 18 trở lên. Trong thư mục mã nguồn:
 
 \begin{sql}
 npm install
-set "DATABASE_URL=postgres://postgres:<mật khẩu>@localhost:5432/flowspace"
+set "DATABASE_URL=postgres://postgres:<mật- 
+	khẩu>@localhost:5432/flowspace"
 npm start
 \end{sql}
 

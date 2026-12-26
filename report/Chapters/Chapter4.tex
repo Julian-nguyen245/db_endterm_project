@@ -384,9 +384,9 @@ Có 3 công việc quá hạn, trong đó 2 công việc ưu tiên cao. Công vi
 
 %----------------------------------------------------------------------------------------
 
+\newpage
 \section{Thời gian ước lượng so với thực tế (câu 17)}
 
-\newpage
 \begin{sql}
 select
 	u.username, t.title, t.estimated_minutes, t.actual_minutes,
@@ -431,9 +431,7 @@ order by chenh_lech desc;
 Hiệu của hai giá trị \code{time} là một \code{interval}; \code{EXTRACT(EPOCH FROM interval)} đổi ra số giây.
 
 \begin{sql}
-select
-	u.username,
-    count(f.id) as so_block,
+select u.username, count(f.id) as so_block,
     round(coalesce(sum(extract(epoch
 		from f.end_time - f.start_time)), 0) / 3600.0, 1)
 	as gio_moi_tuan
