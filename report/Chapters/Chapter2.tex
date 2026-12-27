@@ -16,7 +16,7 @@ Qua phân tích yêu cầu và các quy tắc nghiệp vụ (Mục~\ref{sec:quyt
 	\small
 	\begin{tabularx}{\textwidth}{|l|X|c|}
 		\hline
-		\textbf{Bảng} & \textbf{Ý nghĩa} & \textbf{Số dòng mẫu} \\ \hline
+		\textbf{Bảng} & \textbf{Ý nghĩa} & \textbf{Số bản ghi} \\ \hline
 		\code{users} & Tài khoản người dùng, cài đặt cá nhân & 5 \\ \hline
 		\code{auth_sessions} & Phiên đăng nhập: mỗi token ứng với một người dùng & 0 \\ \hline
 		\code{progress_tasks} & Mục tiêu (Goals); mục tiêu con trỏ về mục tiêu cha qua \code{parent_goal_id} & 16 \\ \hline
@@ -43,7 +43,7 @@ Bảng~\ref{tab:lienket} mô tả các mối liên kết, quan hệ và hành vi
 	\caption{Các mối liên kết giữa các thực thể}
 	\label{tab:lienket}
 	\small
-	\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{9cm}|X|l|}
+	\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}X|c|c|}
 		\hline
 		\textbf{Liên kết} & \textbf{Quan hệ} & \textbf{Khi xóa bản ghi cha} \\ \hline
 		\code{users} sở hữu \code{auth_sessions}, \code{progress_tasks}, \code{tasks}, \code{calendar_events}, \code{fixed_schedule_items}, \code{time_sessions}, \code{notes} & 1 -- N & \code{CASCADE} \\ \hline
