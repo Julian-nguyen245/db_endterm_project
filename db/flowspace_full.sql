@@ -35,6 +35,8 @@ set client_encoding = 'UTF8';
 -- Chạy lại file này sẽ XÓA và tạo lại toàn bộ bảng.
 -- =====================================================================
 
+set client_encoding = 'UTF8';   -- file lưu UTF-8 (cần cho psql trên Windows)
+
 drop schema if exists public cascade;
 create schema public;
 
@@ -229,6 +231,8 @@ create trigger trg_time_sessions_sync after insert or update or delete on time_s
 -- Dữ liệu mẫu: 5 người dùng, mật khẩu đều là 123456.
 -- an / binh là dữ liệu ban đầu; cuong / dung / em được bổ sung ở cuối file cho phần thống kê.
 -- Ngày tháng tính theo tuần hiện tại nên khi demo luôn có dữ liệu để xem.
+
+set client_encoding = 'UTF8';   -- file lưu UTF-8 (cần cho psql trên Windows)
 
 insert into users (id, username, password_hash, display_name, theme) values
   ('00000000-0000-0000-0000-0000000000a1', 'an',   crypt('123456', gen_salt('bf')), 'Nguyễn Văn An', 'light'),

@@ -1,6 +1,14 @@
--- Truy vấn mẫu để demo / in bảng. Chạy cả file:
---   docker exec -i flowspace_db psql -U flowspace -d flowspace < db/queries.sql
+-- Truy vấn mẫu để demo / in bảng. Cần nạp schema.sql và seed.sql trước.
+-- Nếu chạy riêng file này (không qua file gộp flowspace_full.sql):
+--   psql -U postgres -d flowspace -f db/queries.sql
+--   (bản Docker: docker exec -i flowspace_db psql -U flowspace -d flowspace < db/queries.sql)
 -- hoặc mở psql / pgAdmin / DBeaver và chạy từng câu.
+-- File chỉ đọc dữ liệu: các phần thử sửa dữ liệu (mục C) đều nằm trong
+-- transaction có ROLLBACK hoặc khối bắt lỗi, chạy xong dữ liệu vẫn như cũ.
+
+-- =====================================================================
+-- A. Truy vấn cơ bản
+-- =====================================================================
 
 -- 1. In nguyên từng bảng
 select id, username, display_name, theme, created_at from users;

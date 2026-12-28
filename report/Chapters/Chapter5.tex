@@ -11,7 +11,7 @@ Qua phân tích yêu cầu, thiết kế và cài đặt cơ sở dữ liệu ch
 
 \begin{itemize}
 	\item Lược đồ gồm 8 bảng đạt dạng chuẩn 3, có hai ngoại lệ có chủ đích: mảng thẻ \code{tags} và cột suy diễn \code{actual_minutes}.
-	\item Các quy tắc nghiệp vụ được cài đặt đầy đủ 8 khóa chính, 12 khóa ngoại phân tách rõ chính sách xóa, 15 ràng buộc \code{CHECK}, 1 ràng buộc \code{UNIQUE}, 6 chỉ mục B-tree, băm mật khẩu bằng \code{pgcrypto} và 5 trigger.
+	\item Các quy tắc nghiệp vụ được cài đặt đầy đủ 8 khóa chính, 12 khóa ngoại phân tách rõ chính sách xóa, 15 ràng buộc \code{CHECK}, 1 ràng buộc \code{UNIQUE}, 6 chỉ mục B-tree, băm mật khẩu bằng \code{pgcrypto} và 7 trigger.
 	\item Xây dựng bộ dữ liệu mẫu gồm 104 bản ghi cho 5 tài khoản và 14 câu truy vấn báo cáo thống kê dùng nhiều kỹ thuật SQL: hàm gộp có điều kiện, hàm cửa sổ, CTE, \code{ROLLUP}, \code{UNION ALL}, \code{NOT EXISTS}, xử lý mảng và ngày giờ.
 	\item Trang web demo cho phép thao tác dữ liệu của nhiều người dùng và quan sát ngay tác dụng của ràng buộc và trigger.
 \end{itemize}

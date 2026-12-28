@@ -153,7 +153,7 @@ Chỉ mục ghép \code{(user_id, date)} phục vụ việc lấy công việc v
 \section{Trigger}
 \label{sec:trigger}
 
-Lược đồ có 3 hàm trigger viết bằng PL/pgSQL~\cite{PgTrigger}, gắn vào 5 trigger (Bảng~\ref{tab:trigger}).
+Lược đồ có 3 hàm trigger viết bằng PL/pgSQL~\cite{PgTrigger}, gắn vào 7 trigger (Bảng~\ref{tab:trigger}).
 
 \begin{table}[H]
 	\centering
@@ -164,7 +164,7 @@ Lược đồ có 3 hàm trigger viết bằng PL/pgSQL~\cite{PgTrigger}, gắn 
 	\begin{tabularx}{\textwidth}{|p{4.5cm}|p{4cm}|>{\raggedright\arraybackslash}p{3cm}|>{\raggedright\arraybackslash}X|}
 		\hline
 		\textbf{Hàm} & \textbf{Trigger} & \textbf{Thời điểm} & \textbf{Tác dụng} \\ \hline
-		\code{set_updated_at} & \code{trg_progress_} \allowbreak \code{tasks_updated},\newline \code{trg_tasks_updated},\newline \code{trg_notes_updated} & BEFORE UPDATE & Gán \code{updated_at = now()} \\ \hline
+		\code{set_updated_at} & \code{trg_progress_} \allowbreak \code{tasks_updated},\newline \code{trg_tasks_updated},\newline \code{trg_notes_updated},\newline \code{trg_calendar_} \allowbreak \code{events_updated},\newline \code{trg_fixed_schedule} \allowbreak \code{_items_updated} & BEFORE UPDATE & Gán \code{updated_at = now()} \\ \hline
 		\code{set_task_completed_at} & \code{trg_tasks_} \allowbreak \code{completed_at} & BEFORE INSERT,\newline UPDATE OF \code{completed} & Ghi thời điểm hoàn thành, về \code{NULL} khi bỏ tick \\ \hline
 		\code{sync_session_minutes} & \code{trg_time_} \allowbreak \code{sessions_sync} & AFTER INSERT,\newline UPDATE, DELETE & Đồng bộ \code{actual_minutes} \\ \hline
 	\end{tabularx}

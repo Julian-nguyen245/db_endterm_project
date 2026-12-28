@@ -81,8 +81,8 @@ Lược đồ quan hệ được viết theo quy ước: khóa chính \underline
 	\item \textbf{auth\_sessions}(\underline{token}, \textit{user\_id} $\rightarrow$ users, created\_at)
 	\item \textbf{progress\_tasks}(\underline{id}, \textit{user\_id} $\rightarrow$ users, \textit{parent\_goal\_id} $\rightarrow$ progress\_tasks, title, description, target\_minutes, weekly\_target\_minutes, actual\_minutes, duration\_days, category, color, created\_at, updated\_at)
 	\item \textbf{tasks}(\underline{id}, \textit{user\_id} $\rightarrow$ users, \textit{progress\_task\_id} $\rightarrow$ progress\_tasks, title, description, completed, date, deadline, priority, estimated\_minutes, actual\_minutes, category, completed\_at, created\_at, updated\_at)
-	\item \textbf{calendar\_events}(\underline{id}, \textit{user\_id} $\rightarrow$ users, \textit{task\_id} $\rightarrow$ tasks, title, description, date, start\_time, end\_time, color, category)
-	\item \textbf{fixed\_schedule\_items}(\underline{id}, \textit{user\_id} $\rightarrow$ users, day\_of\_week, title, description, start\_time, end\_time, color, category, start\_week)
+	\item \textbf{calendar\_events}(\underline{id}, \textit{user\_id} $\rightarrow$ users, \textit{task\_id} $\rightarrow$ tasks, title, description, date, start\_time, end\_time, color, category, created\_at, updated\_at)
+	\item \textbf{fixed\_schedule\_items}(\underline{id}, \textit{user\_id} $\rightarrow$ users, day\_of\_week, title, description, start\_time, end\_time, color, category, start\_week, created\_at, updated\_at)
 	\item \textbf{time\_sessions}(\underline{id}, \textit{user\_id} $\rightarrow$ users, \textit{progress\_task\_id} $\rightarrow$ progress\_tasks, \textit{task\_id} $\rightarrow$ tasks, title, start\_time, duration\_minutes, note)
 	\item \textbf{notes}(\underline{id}, \textit{user\_id} $\rightarrow$ users, title, content, tags, pinned, created\_at, updated\_at)
 \end{itemize}
