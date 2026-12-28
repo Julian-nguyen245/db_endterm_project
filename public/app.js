@@ -80,12 +80,14 @@ function renderAuth(mode = 'login') {
         ${mode === 'register' ? '<label class="field">Display name<input class="input" name="display_name" autocomplete="name"></label>' : ''}
         <label class="field">Username<input class="input" name="username" required autocomplete="username" autocapitalize="none"></label>
         <label class="field">Password<input class="input" type="password" name="password" required autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}"></label>
+        <label class="row small secondary"><input type="checkbox" id="showpw"> Show password</label>
         <div class="err" id="auth-err"></div>
         <button class="btn primary">${mode === 'login' ? 'Sign in' : 'Create account'}</button>
       </form>
       <div class="hint">Demo accounts: <code>an</code> and <code>binh</code>, password <code>123456</code>. Each account sees only its own data.</div>
     </div></div>`;
   app.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => renderAuth(b.dataset.mode)));
+  $('#showpw').onchange = (e) => { $('#auth-form').password.type = e.target.checked ? 'text' : 'password'; };
   $('#auth-form').onsubmit = async (e) => {
     e.preventDefault();
     const body = Object.fromEntries(new FormData(e.target));
@@ -165,9 +167,13 @@ const catSelect = (sel) => fld('Category', `<select class="input" name="category
 
 // ---------- Timetable ----------
 function viewTimetable(v) {
-  const d = state.data, hh = 44, h0 = d.me.work_start_hour, h1 = d.me.work_end_hour;
+  const d = state.data, hh = 44;
   const days = Array.from({ length: 7 }, (_, i) => addDays(state.weekOf, i));
   const weekEnd = days[6];
+  // Khung giờ mặc định là giờ làm việc của user; nới rộng ra nếu tuần này có block nằm ngoài khung để block không bị ẩn.
+  const weekItems = [...d.events.filter((e) => e.date >= days[0] && e.date <= weekEnd), ...d.fixed.filter((f) => f.start_week <= days[0])];
+  const h0 = Math.min(d.me.work_start_hour, ...weekItems.map((e) => Math.floor(toMin(e.start_time) / 60)));
+  const h1 = Math.max(d.me.work_end_hour, ...weekItems.map((e) => Math.ceil(toMin(e.end_time) / 60)));
   const label = `${parseYmd(days[0]).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} – ${parseYmd(weekEnd).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`;
   const due = d.tasks.filter((t) => !t.completed && t.deadline && t.deadline >= days[0] && t.deadline <= weekEnd);
   const blocks = (i) => {
@@ -231,6 +237,7 @@ function blockModal(item, kind) {
     },
     async onSubmit(f) {
       const body = { title: f.title, start_time: f.start_time, end_time: f.end_time, category: f.category, color: f.color };
+      if (f.kind === 'fixed' && !f.start_week) throw new Error('Cần chọn tuần bắt đầu lặp');
       if (f.kind === 'fixed') Object.assign(body, { day_of_week: +f.day_of_week, start_week: mondayOf(f.start_week) });
       else Object.assign(body, { date: f.date, task_id: f.task_id });
       const res = f.kind === 'fixed' ? 'fixed' : 'events';
@@ -255,7 +262,7 @@ function viewTasks(v) {
           ${t.actual_minutes || t.estimated_minutes ? `<span>${fmtMin(t.actual_minutes)}${t.estimated_minutes ? ' / ' + fmtMin(t.estimated_minutes) : ''}</span>` : ''}
         </div></div>
       ${ds ? `<span class="chip ${ds.late ? 'late' : ''}">${ds.label} · ${shortDate(t.deadline).split(',')[0]}</span>` : ''}
-      <button class="btn ghost" data-log="${t.id}">Log time</button><button class="btn ghost" data-edit="${t.id}">Edit</button></div>`;
+      <button class="btn ghost" data-log="${t.id}">Log time</button>${d.sessions.some((s) => s.task_id === t.id) ? `<button class="btn ghost" data-hist="${t.id}">Sessions</button>` : ''}<button class="btn ghost" data-edit="${t.id}">Edit</button></div>`;
   };
   const dueOnly = open.filter((t) => !t.date).sort((a, b) => a.deadline.localeCompare(b.deadline));
   const dates = [...new Set(open.filter((t) => t.date).map((t) => t.date))].sort();
@@ -270,12 +277,13 @@ function viewTasks(v) {
   $('#showdone').onchange = (e) => { state.showDone = e.target.checked; render(); };
   v.querySelectorAll('[data-edit]').forEach((b) => (b.onclick = () => taskModal(d.tasks.find((t) => t.id === b.dataset.edit))));
   v.querySelectorAll('[data-log]').forEach((b) => (b.onclick = () => logModal({ task: d.tasks.find((t) => t.id === b.dataset.log) })));
+  v.querySelectorAll('[data-hist]').forEach((b) => (b.onclick = () => historyModal({ task: d.tasks.find((t) => t.id === b.dataset.hist) })));
   v.querySelectorAll('[data-done]').forEach((c) => (c.onchange = guard(async () => { await api('PATCH', `tasks/${c.dataset.done}`, { completed: c.checked }); await load(); })));
 }
 
 function taskModal(t, preset = {}) {
   const d = state.data, isNew = !t;
-  const dueMode = t ? !t.date : !!preset.dueBy;
+  const dueMode = t ? !!t.deadline : !!preset.dueBy; // task có deadline mở ở chế độ "Due by" để Save không xóa mất deadline
   openModal({
     title: isNew ? 'New task' : 'Edit task',
     html: `<div class="stack">
@@ -355,7 +363,7 @@ function viewGoals(v) {
   v.querySelectorAll('[data-edit]').forEach((b) => (b.onclick = () => goalModal(d.goals.find((g) => g.id === b.dataset.edit))));
   v.querySelectorAll('[data-log]').forEach((b) => (b.onclick = () => logModal({ goal: d.goals.find((g) => g.id === b.dataset.log) })));
   v.querySelectorAll('[data-sub]').forEach((b) => (b.onclick = () => goalModal(null, b.dataset.sub)));
-  v.querySelectorAll('[data-hist]').forEach((b) => (b.onclick = () => historyModal(d.goals.find((g) => g.id === b.dataset.hist))));
+  v.querySelectorAll('[data-hist]').forEach((b) => (b.onclick = () => historyModal({ goal: d.goals.find((g) => g.id === b.dataset.hist) })));
 }
 
 function goalModal(g, parentId) {
@@ -382,17 +390,23 @@ function goalModal(g, parentId) {
   });
 }
 
-function historyModal(g) {
-  const d = state.data, ids = [g.id, ...d.goals.filter((x) => x.parent_goal_id === g.id).map((x) => x.id)];
-  const list = d.sessions.filter((s) => ids.includes(s.progress_task_id));
-  const nameOf = (id) => d.goals.find((x) => x.id === id)?.title;
+// Danh sách session của một goal (gộp cả mục tiêu con) hoặc của một task.
+function historyModal({ goal, task }) {
+  const d = state.data, item = goal || task;
+  const ids = goal ? [goal.id, ...d.goals.filter((x) => x.parent_goal_id === goal.id).map((x) => x.id)] : [];
+  const list = d.sessions.filter((s) => (goal ? ids.includes(s.progress_task_id) : s.task_id === task.id));
+  const goalName = (id) => d.goals.find((x) => x.id === id)?.title;
+  // Với goal: ghi tên mục tiêu con nếu session thuộc mục tiêu con. Với task: ghi tên goal mà session gắn vào.
+  const extra = (s) => (goal ? (s.progress_task_id !== goal.id ? goalName(s.progress_task_id) : '') : (s.progress_task_id ? goalName(s.progress_task_id) : ''));
   openModal({
-    title: `Sessions · ${g.title}`, noSubmit: true,
-    html: list.length ? `<div class="stack" style="gap:6px">${list.map((s) => `<div class="row"><div class="grow"><div>${esc(s.title)}</div><div class="small muted">${new Date(s.start_time).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}${s.progress_task_id !== g.id ? ' · ' + esc(nameOf(s.progress_task_id)) : ''}${s.note ? ' · ' + esc(s.note) : ''}</div></div><b>${fmtMin(s.duration_minutes)}</b><button type="button" class="btn ghost danger" data-del="${s.id}">Delete</button></div>`).join('')}</div>` : '<p class="muted">No sessions logged yet.</p>',
+    title: `Sessions · ${item.title}`, noSubmit: true,
+    html: list.length ? `<div class="stack" style="gap:6px">${list.map((s) => `<div class="row"><div class="grow"><div>${esc(s.title)}</div><div class="small muted">${new Date(s.start_time).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}${extra(s) ? ' · ' + esc(extra(s)) : ''}${s.note ? ' · ' + esc(s.note) : ''}</div></div><b>${fmtMin(s.duration_minutes)}</b><button type="button" class="btn ghost danger" data-del="${s.id}">Delete</button></div>`).join('')}</div>` : '<p class="muted">No sessions logged yet.</p>',
     onOpen(form, close) {
       form.querySelectorAll('[data-del]').forEach((b) => (b.onclick = guard(async () => {
         if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sure?'; return; }
-        await api('DELETE', `sessions/${b.dataset.del}`); close(); await load(); historyModal(state.data.goals.find((x) => x.id === g.id));
+        await api('DELETE', `sessions/${b.dataset.del}`); close(); await load();
+        const again = goal ? { goal: state.data.goals.find((x) => x.id === goal.id) } : { task: state.data.tasks.find((x) => x.id === task.id) };
+        if (again.goal || again.task) historyModal(again);
       })));
     },
   });
@@ -418,7 +432,7 @@ function noteModal(n) {
       ${fld('Tags (comma separated)', inp('tags', (n?.tags || []).join(', ')))}
       <label class="row"><input type="checkbox" name="pinned" class="chk" ${n?.pinned ? 'checked' : ''}> Pin to top</label></div>`,
     async onSubmit(f) {
-      const body = { title: f.title, content: f.content, pinned: f.pinned === 'on', tags: f.tags.split(',').map((x) => x.trim().replace(/^#/, '')).filter(Boolean) };
+      const body = { title: f.title, content: f.content, pinned: f.pinned === 'on', tags: f.tags.split(',').map((x) => x.replace(/^[\s#]+/, '').trim()).filter(Boolean) };
       if (isNew) await api('POST', 'notes', body); else await api('PATCH', `notes/${n.id}`, body);
     },
     onDelete: isNew ? null : () => api('DELETE', `notes/${n.id}`),
@@ -431,7 +445,28 @@ async function viewUsers(v) {
   const users = await api('GET', 'users').catch((e) => { toast(e.message, true); return []; });
   v.innerHTML = `<p class="secondary" style="margin-bottom:16px;max-width:60ch">Every account is a row in the <code>users</code> table. You only ever see your own goals, tasks and notes; this page shows only counts for everyone.</p>
     <div class="card" style="padding:0;overflow:auto"><table><thead><tr><th>Account</th><th class="num">Goals</th><th class="num">Tasks done / total</th><th class="num">Notes</th><th class="num">Time logged</th></tr></thead><tbody>
-    ${users.map((u) => `<tr class="${u.id === state.data.me.id ? 'me' : ''}"><td><b>${esc(u.display_name)}</b> <span class="muted">@${esc(u.username)}</span>${u.id === state.data.me.id ? ' <span class="chip">you</span>' : ''}</td><td class="num">${u.goals}</td><td class="num">${u.tasks_done} / ${u.tasks}</td><td class="num">${u.notes}</td><td class="num">${fmtMin(u.minutes)}</td></tr>`).join('')}</tbody></table></div>`;
+    ${users.map((u) => `<tr class="${u.id === state.data.me.id ? 'me' : ''}"><td><b>${esc(u.display_name)}</b> <span class="muted">@${esc(u.username)}</span>${u.id === state.data.me.id ? ' <span class="chip">you</span>' : ''}</td><td class="num">${u.goals}</td><td class="num">${u.tasks_done} / ${u.tasks}</td><td class="num">${u.notes}</td><td class="num">${fmtMin(u.minutes)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="row" style="margin-top:16px"><span class="grow"></span><button class="btn danger" id="delacc">Delete my account</button></div>`;
+  $('#delacc').onclick = deleteAccountModal;
+}
+
+// Xóa tài khoản: nhập lại mật khẩu để xác nhận. Không dùng onSubmit mặc định của openModal
+// vì nó gọi load() sau khi lưu, mà lúc này tài khoản và token đã bị xóa.
+function deleteAccountModal() {
+  openModal({
+    title: 'Delete account', submitLabel: 'Delete account', onSubmit() {},
+    html: `<p class="secondary" style="margin-bottom:12px">This permanently deletes <b>@${esc(state.data.me.username)}</b> and all of its goals, tasks, timetable blocks, time sessions and notes. This cannot be undone.</p>
+      ${fld('Enter your password to confirm', '<input class="input" type="password" name="password" required autocomplete="current-password">')}
+      <label class="row small secondary" style="margin-top:10px"><input type="checkbox" id="showpw2"> Show password</label>`,
+    onOpen(form, close) {
+      $('#showpw2').onchange = (e) => { form.password.type = e.target.checked ? 'text' : 'password'; };
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        try { await api('DELETE', 'me', { password: form.password.value }); close(); signedOut(); toast('Account deleted'); }
+        catch (err) { $('#m-err').textContent = err.message; }
+      };
+    },
+  });
 }
 
 // ---------- start ----------
