@@ -160,7 +160,14 @@ function openModal({ title, html, submitLabel = 'Save', onSubmit, onDelete, dele
   return close;
 }
 const fld = (label, inner) => `<label class="field">${label}${inner}</label>`;
-const inp = (name, val = '', attrs = '') => `<input class="input" name="${name}" value="${esc(val)}" ${attrs}>`;
+// Ô ngày của trình duyệt hiện theo ngôn ngữ của máy (có máy là tháng trước ngày). Để luôn là ngày/tháng/năm,
+// phủ ô thật (trong suốt, vẫn giữ giá trị yyyy-mm-dd) lên một ô chữ tự định dạng.
+const dmy = (s) => (s ? s.split('-').reverse().join('/') : 'dd/mm/yyyy');
+const inp = (name, val = '', attrs = '') => (attrs.includes('type="date"')
+  ? `<span class="datebox"><span class="input">${esc(dmy(val))}</span><input name="${name}" value="${esc(val)}" ${attrs}></span>`
+  : `<input class="input" name="${name}" value="${esc(val)}" ${attrs}>`);
+document.addEventListener('input', (e) => { if (e.target.matches('.datebox input')) e.target.previousElementSibling.textContent = dmy(e.target.value); });
+document.addEventListener('click', (e) => { if (e.target.matches('.datebox input')) e.target.showPicker?.(); });
 const opts = (list, sel, blank) => (blank != null ? `<option value="">${esc(blank)}</option>` : '') + list.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(sel ?? '') ? 'selected' : ''}>${esc(l)}</option>`).join('');
 const swatches = (sel) => `<div class="swatches" role="radiogroup" aria-label="Colour">${Object.entries(COLORS).map(([k, c]) => `<label title="${k}"><input type="radio" name="color" value="${k}" ${k === (sel || 'Sky') ? 'checked' : ''}><span style="background:${c}"></span></label>`).join('')}</div>`;
 const catSelect = (sel) => fld('Category', `<select class="input" name="category">${opts(CATEGORIES.map((c) => [c, c]), sel, 'None')}</select>`);
