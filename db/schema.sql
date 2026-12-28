@@ -7,6 +7,8 @@
 -- Chạy lại file này sẽ XÓA và tạo lại toàn bộ bảng.
 -- =====================================================================
 
+set client_encoding = 'UTF8';   -- file lưu UTF-8 (cần cho psql trên Windows)
+
 drop schema if exists public cascade;
 create schema public;
 

@@ -1,6 +1,8 @@
 -- Dữ liệu mẫu: 2 người dùng (an / binh), mật khẩu đều là 123456.
 -- Ngày tháng tính theo tuần hiện tại nên khi demo luôn có dữ liệu để xem.
 
+set client_encoding = 'UTF8';   -- file lưu UTF-8 (cần cho psql trên Windows)
+
 insert into users (id, username, password_hash, display_name, theme) values
   ('00000000-0000-0000-0000-0000000000a1', 'an',   crypt('123456', gen_salt('bf')), 'Nguyễn Văn An', 'light'),
   ('00000000-0000-0000-0000-0000000000b2', 'binh', crypt('123456', gen_salt('bf')), 'Trần Thị Bình', 'dark');

@@ -66,7 +66,10 @@ Nếu không dùng Docker, thay Docker bằng PostgreSQL 14 trở lên có `pgcr
 
 Ghi chú theo hệ điều hành:
 
-- **Windows (PowerShell):** `<` không dùng được để đưa file vào lệnh. Thay `docker exec -i ... < db/queries.sql` bằng `Get-Content db/queries.sql | docker exec -i flowspace_db psql -U flowspace -d flowspace`. Phần còn lại giữ nguyên. Với lệnh `pg_dump ... > file.sql`, PowerShell ghi file UTF-16; dùng `cmd` hoặc thêm `| Set-Content -Encoding utf8 file.sql`.
+- **Windows:** dùng Docker Desktop (nền WSL 2). Cú pháp `BIẾN=giá_trị npm start` không chạy trong PowerShell/cmd, hãy đặt biến trước:
+  - PowerShell: `$env:PORT="3001"; npm start`
+  - cmd: `set PORT=3001 && npm start`
+  - Nếu chữ tiếng Việt hiện sai trong `psql` trên cửa sổ cmd, chạy `chcp 65001` trước.
 - **Linux:** nếu gặp `permission denied` với Docker, chạy lệnh với `sudo` hoặc thêm user vào nhóm `docker`.
 - **macOS:** mở Docker Desktop trước khi chạy `docker compose up -d`.
 
@@ -74,10 +77,11 @@ Lỗi thường gặp:
 
 | Triệu chứng | Cách xử lý |
 |---|---|
-| `port is already allocated` (5433) hoặc `EADDRINUSE` (3000) | Cổng đang bị chiếm. Đổi `5433:5432` trong `docker-compose.yml` (và `DATABASE_URL` cho khớp), hoặc chạy `PORT=3001 npm start` |
+| `port is already allocated` (5433) hoặc `EADDRINUSE` (3000) | Cổng đang bị chiếm. Đổi `5433:5432` trong `docker-compose.yml` (và `DATABASE_URL` cho khớp), hoặc chạy web ở cổng khác bằng biến `PORT` (cú pháp theo hệ điều hành ở trên) |
 | Web báo `ECONNREFUSED` / "Lỗi máy chủ" | Database chưa sẵn sàng hoặc chưa bật. Chạy `docker compose up -d`, đợi `pg_isready` báo "accepting connections" rồi tải lại trang |
 | Đăng nhập báo sai mật khẩu với tài khoản mẫu | Database chưa nạp `seed.sql`. Chạy `docker compose down -v && docker compose up -d` để nạp lại |
 | Sửa `schema.sql`/`seed.sql` nhưng không thấy đổi | Docker chỉ nạp file ở lần tạo volume đầu tiên; chạy `docker compose down -v && docker compose up -d` |
+| PowerShell báo `npm.ps1 cannot be loaded because running scripts is disabled` | Dùng `npm.cmd ci` và `npm.cmd start`, hoặc chạy trong cmd |
 | `docker: unknown command: docker compose` | Docker quá cũ hoặc thiếu Compose v2; cập nhật Docker |
 
 ## Hướng dẫn chạy
@@ -126,6 +130,12 @@ psql -U postgres -d flowspace -f db/seed.sql
 DATABASE_URL=postgres://postgres:MAT_KHAU@localhost:5432/flowspace npm start
 ```
 
+Trên Windows, thay dòng cuối bằng (PowerShell):
+
+```powershell
+$env:DATABASE_URL="postgres://postgres:MAT_KHAU@localhost:5432/flowspace"; npm start
+```
+
 Biến `DATABASE_URL` mặc định là `postgres://flowspace:flowspace@localhost:5433/flowspace` (khớp với `docker-compose.yml`). Có thể đổi cổng web bằng biến `PORT`.
 
 ## Xem, sửa và in database trực tiếp
@@ -154,17 +164,20 @@ update tasks set title = 'Đã sửa trong DB' where title = 'Viết schema.sql'
 
 **Cách 2. pgAdmin hoặc DBeaver:** tạo kết nối với thông số ở bảng trên, rồi mở từng bảng để xem và sửa.
 
-**Cách 3. In ra file `.sql`**
+**Cách 3. In ra file `.sql`** (các lệnh giống nhau trên Linux, macOS, PowerShell và cmd)
 
 ```bash
 # toàn bộ database (cấu trúc + dữ liệu dưới dạng lệnh INSERT)
-docker exec flowspace_db pg_dump -U flowspace --inserts flowspace > flowspace_dump.sql
+docker exec flowspace_db pg_dump -U flowspace --inserts -f /tmp/dump.sql flowspace
+docker cp flowspace_db:/tmp/dump.sql flowspace_dump.sql
 
 # chỉ dữ liệu của một bảng
-docker exec flowspace_db pg_dump -U flowspace --data-only --inserts -t tasks flowspace > tasks.sql
+docker exec flowspace_db pg_dump -U flowspace --data-only --inserts -t tasks -f /tmp/tasks.sql flowspace
+docker cp flowspace_db:/tmp/tasks.sql tasks.sql
 
 # chạy bộ truy vấn mẫu
-docker exec -i flowspace_db psql -U flowspace -d flowspace < db/queries.sql
+docker cp db/queries.sql flowspace_db:/tmp/queries.sql
+docker exec flowspace_db psql -U flowspace -d flowspace -f /tmp/queries.sql
 ```
 
 Các file nguồn `db/schema.sql`, `db/seed.sql`, `db/queries.sql` là file văn bản thường, mở bằng bất kỳ trình soạn thảo nào để xem, sửa và in. Sau khi sửa `schema.sql` hoặc `seed.sql`, chạy `docker compose down -v && docker compose up -d` để nạp lại từ đầu.

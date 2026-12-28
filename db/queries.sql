@@ -1,6 +1,9 @@
 -- Truy vấn mẫu để demo / in bảng. Chạy cả file:
---   docker exec -i flowspace_db psql -U flowspace -d flowspace < db/queries.sql
+--   docker cp db/queries.sql flowspace_db:/tmp/queries.sql
+--   docker exec flowspace_db psql -U flowspace -d flowspace -f /tmp/queries.sql
 -- hoặc mở psql / pgAdmin / DBeaver và chạy từng câu.
+
+set client_encoding = 'UTF8';   -- file lưu UTF-8 (cần cho psql trên Windows)
 
 -- 1. In nguyên từng bảng
 select id, username, display_name, theme, created_at from users;
