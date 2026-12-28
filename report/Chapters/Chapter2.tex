@@ -61,14 +61,21 @@ Mỗi bản ghi phải thuộc về đúng một người dùng (\code{user_id N
 
 \section{Sơ đồ thực thể - liên kết}
 
-Hình~\ref{fig:er} là sơ đồ ER dạng bảng: mỗi khung là một bảng với đầy đủ cột, kiểu dữ liệu, khóa chính (PK) và khóa ngoại (FK); các đường nối ghi bản số 1 -- N.
+Hình~\ref{fig:er-tongquan} là sơ đồ tổng quan, chỉ thể hiện các bảng và bản số 1 -- N giữa chúng. Hình~\ref{fig:er} là sơ đồ ER dạng bảng: mỗi khung là một bảng với đầy đủ cột, kiểu dữ liệu, khóa chính (PK) và khóa ngoại (FK).
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=\textwidth]{er-model.png}
-	\caption{Sơ đồ ER của cơ sở dữ liệu FlowSpace}
-	\label{fig:er}
+	\includegraphics[width=\textwidth]{er-overview.png}
+	\caption{Sơ đồ ER tổng quan của cơ sở dữ liệu FlowSpace}
+	\label{fig:er-tongquan}
 \end{figure}
+
+\begin{sidewaysfigure}
+	\centering
+	\includegraphics[width=\textheight,height=0.9\textwidth,keepaspectratio]{er-model.png}
+	\caption{Sơ đồ ER đầy đủ của cơ sở dữ liệu FlowSpace}
+	\label{fig:er}
+\end{sidewaysfigure}
 
 %----------------------------------------------------------------------------------------
 

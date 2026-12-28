@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1290 750" width="1290" height="750" font-family="DejaVu Sans">
+<rect width="1290" height="750" fill="#fff"/>
+<path d="M320,330 L240,330" fill="none" stroke="#3f3f46" stroke-width="1.6"/>
+<rect x="291" y="318" width="22" height="24" rx="4" fill="#fff" stroke="#a1a1aa"/><text x="302" y="335" text-anchor="middle" font-size="13" fill="#18181b" font-weight="700">1</text>
+<rect x="247" y="318" width="22" height="24" rx="4" fill="#fff" stroke="#a1a1aa"/><text x="258" y="335" text-anchor="middle" font-size="13" fill="#18181b" font-weight="700">N</text>
+<path d="M340,360 L340,430 L130,430 L130,580" fill="none" stroke="#3f3f46" stroke-width="1.6"/>
+<rect x="329" y="366" width="22" height="24" rx="4" fill="#fff" stroke="#a1a1aa"/><text x="340" y="383" text-anchor="middle" font-size="13" fill="#18181b" font-weight="700">1</text>
+<rect x="119" y="550" width="22" height="24" rx="4" fill="#fff" stroke="#a1a1aa"/><text x="130" y="567" text-anchor="middle" font-size="13" fill="#18181b" font-weight="700">N</text>
+<path d="M400,360 L400,580" fill="none" stroke="#3f3f46" stroke-width="1.6"/>
+<rect x="389" y="366" width="22" height="24" rx="4" fill="#fff" stroke="#a1a1aa"/><text x="400" y="383" text-anchor="middle" font-size="13" fill="#18181b" font-weight="700">1</text>
+<rect x="389" y="550" width="22" height="24" rx="4" fill="#fff" stroke="#a1a1aa"/><text x="400" y="567" text-anchor="middle" font-size="13" fill="#18181b" font-weight="700">N</text>
+<path d="M430,300 L430,90 L720,90" fill="none" stroke="#3f3f46" stroke-width="1.6"/>
+<rect x="419" y="270" width="22" height="24" rx="4" fill="#fff" stroke="#a1a1aa"/><text x="430" y="287" text-anchor="middle" font-size="13" fill="#18181b" font-weight="700">1</text>
+<rect x="691" y="78" width="22" height="24" rx="4" fill="#fff" stroke="#a1a1aa"/><text x="702" y="95" text-anchor="middle" font-size="13" fill="#18181b" font-weight="700">N</text>
+<path d="M540,315 L720,315" fill="none" stroke="#3f3f46" stroke-width="1.6"/>
+<rect x="547" y="303" width="22" height="24" rx="4" fill="#fff" stroke="#a1a1aa"/><text x="558" y="320" text-anchor="middle" font-size="13" fill="#18181b" font-weight="700">1</text>
+<rect x="691" y="303" width="22" height="24" rx="4" fill="#fff" stroke="#a1a1aa"/><text x="702" y="320" text-anchor="middle" font-size="13" fill="#18181b" font-weight="700">N</text>
+<path d="M520,360 L520,460" fill="none" stroke="#3f3f46" stroke-width="1.6"/>
+<rect x="509" y="366" width="22" height="24" rx="4" fill="#fff" stroke="#a1a1aa"/><text x="520" y="383" text-anchor="middle" font-size="13" fill="#18181b" font-weight="700">1</text>
+<rect x="509" y="430" width="22" height="24" rx="4" fill="#fff" stroke="#a1a1aa"/><text x="520" y="447" text-anchor="middle" font-size="13" fill="#18181b" font-weight="700">N</text>
+<path d="M370,300 L370,20 L1200,20 L1200,300" fill="none" stroke="#3f3f46" stroke-width="1.6"/>
+<rect x="359" y="270" width="22" height="24" rx="4" fill="#fff" stroke="#a1a1aa"/><text x="370" y="287" text-anchor="middle" font-size="13" fill="#18181b" font-weight="700">1</text>
+<rect x="1189" y="270" width="22" height="24" rx="4" fill="#fff" stroke="#a1a1aa"/><text x="1200" y="287" text-anchor="middle" font-size="13" fill="#18181b" font-weight="700">N</text>
+<path d="M830,120 L830,300" fill="none" stroke="#3f3f46" stroke-width="1.6"/>
+<rect x="819" y="126" width="22" height="24" rx="4" fill="#fff" stroke="#a1a1aa"/><text x="830" y="143" text-anchor="middle" font-size="13" fill="#18181b" font-weight="700">1</text>
+<rect x="819" y="270" width="22" height="24" rx="4" fill="#fff" stroke="#a1a1aa"/><text x="830" y="287" text-anchor="middle" font-size="13" fill="#18181b" font-weight="700">N</text>
+<path d="M940,90 L1110,90 L1110,300" fill="none" stroke="#3f3f46" stroke-width="1.6"/>
+<rect x="947" y="78" width="22" height="24" rx="4" fill="#fff" stroke="#a1a1aa"/><text x="958" y="95" text-anchor="middle" font-size="13" fill="#18181b" font-weight="700">1</text>
+<rect x="1099" y="270" width="22" height="24" rx="4" fill="#fff" stroke="#a1a1aa"/><text x="1110" y="287" text-anchor="middle" font-size="13" fill="#18181b" font-weight="700">N</text>
+<path d="M940,330 L1040,330" fill="none" stroke="#3f3f46" stroke-width="1.6"/>
+<rect x="947" y="318" width="22" height="24" rx="4" fill="#fff" stroke="#a1a1aa"/><text x="958" y="335" text-anchor="middle" font-size="13" fill="#18181b" font-weight="700">1</text>
+<rect x="1011" y="318" width="22" height="24" rx="4" fill="#fff" stroke="#a1a1aa"/><text x="1022" y="335" text-anchor="middle" font-size="13" fill="#18181b" font-weight="700">N</text>
+<path d="M830,360 L830,490 L720,490" fill="none" stroke="#3f3f46" stroke-width="1.6"/>
+<rect x="819" y="366" width="22" height="24" rx="4" fill="#fff" stroke="#a1a1aa"/><text x="830" y="383" text-anchor="middle" font-size="13" fill="#18181b" font-weight="700">1</text>
+<rect x="727" y="478" width="22" height="24" rx="4" fill="#fff" stroke="#a1a1aa"/><text x="738" y="495" text-anchor="middle" font-size="13" fill="#18181b" font-weight="700">N</text>
+<path d="M760,60 L760,44 L900,44 L900,60" fill="none" stroke="#3f3f46" stroke-width="1.6"/>
+<rect x="749" y="36" width="22" height="24" rx="4" fill="#fff" stroke="#a1a1aa"/><text x="760" y="53" text-anchor="middle" font-size="12" fill="#18181b" font-weight="700">1</text>
+<rect x="889" y="36" width="22" height="24" rx="4" fill="#fff" stroke="#a1a1aa"/><text x="900" y="53" text-anchor="middle" font-size="12" fill="#18181b" font-weight="700">N</text>
+<text x="830" y="40" text-anchor="middle" font-size="13" fill="#18181b" >mục tiêu con</text>
+<rect x="320" y="300" width="220" height="60" fill="#fde68a" stroke="#27272a" stroke-width="1.5"/><text x="430" y="337" text-anchor="middle" font-size="18" fill="#18181b" font-weight="700">users</text>
+<rect x="20" y="300" width="220" height="60" fill="#dbeafe" stroke="#27272a" stroke-width="1.5"/><text x="130" y="337" text-anchor="middle" font-size="18" fill="#18181b" font-weight="700">auth_sessions</text>
+<rect x="20" y="580" width="220" height="60" fill="#dbeafe" stroke="#27272a" stroke-width="1.5"/><text x="130" y="617" text-anchor="middle" font-size="18" fill="#18181b" font-weight="700">notes</text>
+<rect x="290" y="580" width="220" height="60" fill="#dbeafe" stroke="#27272a" stroke-width="1.5"/><text x="400" y="617" text-anchor="middle" font-size="18" fill="#18181b" font-weight="700">fixed_schedule_items</text>
+<rect x="720" y="60" width="220" height="60" fill="#dbeafe" stroke="#27272a" stroke-width="1.5"/><text x="830" y="97" text-anchor="middle" font-size="18" fill="#18181b" font-weight="700">progress_tasks</text>
+<rect x="720" y="300" width="220" height="60" fill="#dbeafe" stroke="#27272a" stroke-width="1.5"/><text x="830" y="337" text-anchor="middle" font-size="18" fill="#18181b" font-weight="700">tasks</text>
+<rect x="500" y="460" width="220" height="60" fill="#dbeafe" stroke="#27272a" stroke-width="1.5"/><text x="610" y="497" text-anchor="middle" font-size="18" fill="#18181b" font-weight="700">calendar_events</text>
+<rect x="1040" y="300" width="220" height="60" fill="#dbeafe" stroke="#27272a" stroke-width="1.5"/><text x="1150" y="337" text-anchor="middle" font-size="18" fill="#18181b" font-weight="700">time_sessions</text>
+<rect x="880" y="500" width="370" height="164" rx="8" fill="#fafafa" stroke="#52525b" stroke-width="1.5"/>
+<text x="1065.0" y="528" text-anchor="middle" font-size="17" fill="#18181b" font-weight="700">Chú thích</text>
+<path d="M880,542 L1250,542" fill="none" stroke="#3f3f46" stroke-width="1"/>
+<rect x="896" y="555" width="60" height="26" fill="#dbeafe" stroke="#27272a" stroke-width="1.5"/>
+<text x="976" y="573" font-size="13" fill="#18181b">Bảng</text>
+<rect x="899" y="592" width="22" height="24" rx="4" fill="#fff" stroke="#a1a1aa"/><text x="910" y="609" text-anchor="middle" font-size="13" fill="#18181b" font-weight="700">1</text>
+<rect x="931" y="592" width="22" height="24" rx="4" fill="#fff" stroke="#a1a1aa"/><text x="942" y="609" text-anchor="middle" font-size="13" fill="#18181b" font-weight="700">N</text>
+<text x="976" y="609" font-size="13" fill="#18181b">Một bản ghi bên 1 – nhiều bản ghi bên N</text>
+<path d="M894,640 L958,640" fill="none" stroke="#3f3f46" stroke-width="1.8"/>
+<text x="976" y="645" font-size="13" fill="#18181b">Liên kết khóa ngoại</text>
+</svg>

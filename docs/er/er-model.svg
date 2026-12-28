@@ -1,7 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 940" width="1060" height="940" font-family="DejaVu Sans,Verdana,Arial,sans-serif" font-size="12">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 940" width="1060" height="940" font-family="DejaVu Sans" font-size="12">
 <rect width="1060" height="940" fill="#fff"/>
-<text x="30" y="898" font-size="11" fill="#52525b">1 = one, N = many. FK to users: ON DELETE CASCADE; FK between goals/tasks/...: ON DELETE SET NULL. Subgoal = progress_tasks.parent_goal_id referencing progress_tasks.id.</text>
-<text x="30" y="918" font-size="11" fill="#52525b">PK = primary key, FK = foreign key. actual_minutes is derived: trigger trg_time_sessions_sync keeps it equal to the sum of duration_minutes.</text>
 <rect x="30" y="30" width="280" height="190" rx="6" fill="#fff" stroke="#27272a" stroke-width="1.3"/>
 <path d="M30,36 a6,6 0 0 1 6,-6 h268 a6,6 0 0 1 6,6 v24 h-280 z" fill="#fde68a" stroke="#27272a" stroke-width="1.3"/>
 <text x="42" y="50" font-weight="700" font-size="13" fill="#18181b">users</text>
@@ -70,7 +68,7 @@
 <line x1="30" x2="310" y1="570" y2="570" stroke="#ececef"/>
 <text x="42" y="584" font-weight="400" font-style="normal" fill="#18181b">updated_at</text>
 <text x="270" y="584" text-anchor="end" fill="#71717a" font-size="11">timestamptz</text>
-<rect x="30" y="620" width="280" height="230" rx="6" fill="#fff" stroke="#27272a" stroke-width="1.3"/>
+<rect x="30" y="620" width="280" height="270" rx="6" fill="#fff" stroke="#27272a" stroke-width="1.3"/>
 <path d="M30,626 a6,6 0 0 1 6,-6 h268 a6,6 0 0 1 6,6 v24 h-280 z" fill="#e4e4e7" stroke="#27272a" stroke-width="1.3"/>
 <text x="42" y="640" font-weight="700" font-size="13" fill="#18181b">fixed_schedule_items</text>
 <text x="42" y="664" font-weight="700" font-style="normal" fill="#18181b">id</text>
@@ -104,6 +102,12 @@
 <line x1="30" x2="310" y1="830" y2="830" stroke="#ececef"/>
 <text x="42" y="844" font-weight="400" font-style="normal" fill="#18181b">start_week</text>
 <text x="270" y="844" text-anchor="end" fill="#71717a" font-size="11">date</text>
+<line x1="30" x2="310" y1="850" y2="850" stroke="#ececef"/>
+<text x="42" y="864" font-weight="400" font-style="normal" fill="#18181b">created_at</text>
+<text x="270" y="864" text-anchor="end" fill="#71717a" font-size="11">timestamptz</text>
+<line x1="30" x2="310" y1="870" y2="870" stroke="#ececef"/>
+<text x="42" y="884" font-weight="400" font-style="normal" fill="#18181b">updated_at</text>
+<text x="270" y="884" text-anchor="end" fill="#71717a" font-size="11">timestamptz</text>
 <rect x="380" y="30" width="280" height="290" rx="6" fill="#fff" stroke="#27272a" stroke-width="1.3"/>
 <path d="M380,36 a6,6 0 0 1 6,-6 h268 a6,6 0 0 1 6,6 v24 h-280 z" fill="#bfdbfe" stroke="#27272a" stroke-width="1.3"/>
 <text x="392" y="50" font-weight="700" font-size="13" fill="#18181b">progress_tasks</text>
@@ -228,7 +232,7 @@
 <line x1="730" x2="1010" y1="340" y2="340" stroke="#ececef"/>
 <text x="742" y="354" font-weight="400" font-style="normal" fill="#18181b">updated_at</text>
 <text x="970" y="354" text-anchor="end" fill="#71717a" font-size="11">timestamptz</text>
-<rect x="730" y="430" width="280" height="230" rx="6" fill="#fff" stroke="#27272a" stroke-width="1.3"/>
+<rect x="730" y="430" width="280" height="270" rx="6" fill="#fff" stroke="#27272a" stroke-width="1.3"/>
 <path d="M730,436 a6,6 0 0 1 6,-6 h268 a6,6 0 0 1 6,6 v24 h-280 z" fill="#fecdd3" stroke="#27272a" stroke-width="1.3"/>
 <text x="742" y="450" font-weight="700" font-size="13" fill="#18181b">calendar_events</text>
 <text x="742" y="474" font-weight="700" font-style="normal" fill="#18181b">id</text>
@@ -263,6 +267,12 @@
 <line x1="730" x2="1010" y1="640" y2="640" stroke="#ececef"/>
 <text x="742" y="654" font-weight="400" font-style="normal" fill="#18181b">category</text>
 <text x="970" y="654" text-anchor="end" fill="#71717a" font-size="11">text</text>
+<line x1="730" x2="1010" y1="660" y2="660" stroke="#ececef"/>
+<text x="742" y="674" font-weight="400" font-style="normal" fill="#18181b">created_at</text>
+<text x="970" y="674" text-anchor="end" fill="#71717a" font-size="11">timestamptz</text>
+<line x1="730" x2="1010" y1="680" y2="680" stroke="#ececef"/>
+<text x="742" y="694" font-weight="400" font-style="normal" fill="#18181b">updated_at</text>
+<text x="970" y="694" text-anchor="end" fill="#71717a" font-size="11">timestamptz</text>
 <path d="M30,70.0 H14 V330.0 H30" fill="none" stroke="#52525b" stroke-width="1.4"/>
 <rect x="16" y="311.0" width="16" height="15" rx="3" fill="#fff" stroke="#a1a1aa" stroke-width=".8"/><text x="24" y="323.0" text-anchor="middle" font-weight="700" font-size="11" fill="#18181b">N</text>
 <path d="M30,70.0 H14 V460.0 H30" fill="none" stroke="#52525b" stroke-width="1.4"/>
@@ -299,4 +309,17 @@
 <rect x="592" y="15" width="16" height="15" rx="3" fill="#fff" stroke="#a1a1aa" stroke-width=".8"/><text x="600" y="27" text-anchor="middle" font-weight="700" font-size="11" fill="#18181b">1</text>
 <rect x="632" y="15" width="16" height="15" rx="3" fill="#fff" stroke="#a1a1aa" stroke-width=".8"/><text x="640" y="27" text-anchor="middle" font-weight="700" font-size="11" fill="#18181b">N</text>
 <text x="690" y="12" fill="#a1a1aa" font-size="10"></text>
+<rect x="728" y="720" width="306" height="200" rx="8" fill="#fafafa" stroke="#52525b" stroke-width="1.5"/>
+<text x="881.0" y="748" text-anchor="middle" font-size="16" fill="#18181b" font-weight="700">Chú thích</text>
+<path d="M728,762 L1034,762" fill="none" stroke="#3f3f46" stroke-width="1"/>
+<text x="774" y="793" text-anchor="middle" font-size="12" fill="#b45309" font-weight="700">PK</text>
+<text x="824" y="793" font-size="12" fill="#18181b">Khóa chính</text>
+<text x="774" y="823" text-anchor="middle" font-size="12" fill="#2563eb" font-weight="700">FK</text>
+<text x="824" y="823" font-size="12" fill="#18181b">Khóa ngoại (chữ nghiêng)</text>
+<rect x="747" y="836" width="22" height="24" rx="4" fill="#fff" stroke="#a1a1aa"/><text x="758" y="853" text-anchor="middle" font-size="13" fill="#18181b" font-weight="700">1</text>
+<rect x="779" y="836" width="22" height="24" rx="4" fill="#fff" stroke="#a1a1aa"/><text x="790" y="853" text-anchor="middle" font-size="13" fill="#18181b" font-weight="700">N</text>
+<text x="824" y="853" font-size="12" fill="#18181b">Bản số một – nhiều</text>
+<text x="740" y="880" font-size="11" fill="#18181b">FK tới users: ON DELETE CASCADE</text>
+<text x="740" y="896" font-size="11" fill="#18181b">FK còn lại: ON DELETE SET NULL</text>
+<text x="740" y="912" font-size="11" fill="#18181b">actual_minutes: trigger tự tính</text>
 </svg>
