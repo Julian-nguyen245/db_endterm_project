@@ -112,6 +112,8 @@ create table calendar_events (
   end_time    time not null,
   color       text,
   category    text,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now(),
   check (end_time > start_time)
 );
 create index calendar_events_user_date_idx on calendar_events (user_id, date);
@@ -128,6 +130,8 @@ create table fixed_schedule_items (
   color        text,
   category     text,
   start_week   date not null default date_trunc('week', current_date)::date,  -- thứ Hai của tuần đầu tiên áp dụng
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now(),
   check (end_time > start_time)
 );
 comment on column fixed_schedule_items.day_of_week is
@@ -175,6 +179,10 @@ create trigger trg_progress_tasks_updated before update on progress_tasks
 create trigger trg_tasks_updated before update on tasks
   for each row execute function set_updated_at();
 create trigger trg_notes_updated before update on notes
+  for each row execute function set_updated_at();
+create trigger trg_calendar_events_updated before update on calendar_events
+  for each row execute function set_updated_at();
+create trigger trg_fixed_schedule_items_updated before update on fixed_schedule_items
   for each row execute function set_updated_at();
 
 -- 2) Ghi completed_at khi tick/bỏ tick hoàn thành một task.

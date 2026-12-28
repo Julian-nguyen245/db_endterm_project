@@ -34,7 +34,8 @@ database_project/
 ├── db/
 │   ├── schema.sql            ← tạo bảng, ràng buộc, chỉ mục, trigger
 │   ├── seed.sql              ← dữ liệu mẫu (2 người dùng: an, binh)
-│   └── queries.sql           ← các truy vấn mẫu để demo và in bảng
+│   ├── queries.sql           ← các truy vấn mẫu để demo và in bảng
+│   └── data.sql              ← bản sao dữ liệu hiện tại, server tự ghi sau mỗi thay đổi trên web
 ├── public/                   ← giao diện web (HTML/CSS/JS thuần, không build)
 │   ├── index.html
 │   ├── style.css
@@ -181,6 +182,13 @@ docker exec flowspace_db psql -U flowspace -d flowspace -f /tmp/queries.sql
 ```
 
 Các file nguồn `db/schema.sql`, `db/seed.sql`, `db/queries.sql` là file văn bản thường, mở bằng bất kỳ trình soạn thảo nào để xem, sửa và in. Sau khi sửa `schema.sql` hoặc `seed.sql`, chạy `docker compose down -v && docker compose up -d` để nạp lại từ đầu.
+
+## Quan sát thay đổi
+
+Khi thêm, sửa, xóa trên web:
+
+- Terminal đang chạy `npm start` in một dòng `INSERT` / `UPDATE` / `DELETE`, kèm tên bảng và dữ liệu.
+- `db/data.sql` được ghi lại toàn bộ dữ liệu. Sửa trực tiếp bằng `psql` thì file chỉ cập nhật sau lần thay đổi kế tiếp trên web hoặc khi khởi động lại server. File có chứa mật khẩu đã băm của các tài khoản.
 
 ## Kịch bản demo gợi ý
 

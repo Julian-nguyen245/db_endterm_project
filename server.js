@@ -17,6 +17,9 @@ types.setTypeParser(20, (v) => parseInt(v, 10));
 
 const pool = new Pool({ connectionString: DATABASE_URL });
 const PUBLIC_DIR = path.join(__dirname, 'public');
+const DATA_FILE = path.join(__dirname, 'db', 'data.sql');
+// Thứ tự theo khóa ngoại. Không xuất auth_sessions (chứa token đăng nhập).
+const DATA_TABLES = ['users', 'progress_tasks', 'tasks', 'calendar_events', 'fixed_schedule_items', 'time_sessions', 'notes'];
 
 // Các bảng được phép CRUD qua API. `cols`: cột client được ghi; `refs`: khóa ngoại phải thuộc cùng user.
 const RESOURCES = {
@@ -74,6 +77,35 @@ function pgErrorMessage(e) {
   if (e.code === '23502') return `Thiếu giá trị cho cột ${e.column}`;
   if (e.code.startsWith('23')) return `Dữ liệu vi phạm ràng buộc ${e.constraint || ''}`.trim();
   return e.message; // 22xxx (sai kiểu dữ liệu): thông báo chỉ chứa giá trị client gửi lên
+}
+
+// Ghi toàn bộ dữ liệu hiện tại ra db/data.sql dưới dạng câu INSERT để mở đọc / xem git diff.
+async function writeDataFile() {
+  let out = '-- Bản sao dữ liệu, server.js tự ghi đè sau mỗi thay đổi trên web. Chỉ để xem: sửa file này không đổi database.\n';
+  for (const table of DATA_TABLES) {
+    const cols = (await pool.query(
+      `select column_name from information_schema.columns where table_schema = 'public' and table_name = $1 order by ordinal_position`,
+      [table])).rows.map((r) => r.column_name);
+    const order = table === 'time_sessions' ? 'start_time, id' : 'created_at, id';
+    const { rows } = await pool.query(
+      `select concat_ws(', ', ${cols.map((c) => `quote_nullable(${c})`).join(', ')}) as v from ${table} order by ${order}`);
+    out += `\n-- ${table}: ${rows.length} dòng\n`;
+    for (const r of rows) out += `insert into ${table} (${cols.join(', ')}) values (${r.v});\n`;
+  }
+  await fs.promises.writeFile(DATA_FILE, out);
+}
+
+// Xếp hàng để hai request cùng lúc không ghi đè file lẫn nhau. Lỗi ghi file không làm hỏng request.
+let dataFileQueue = Promise.resolve();
+function saveDataFile() {
+  dataFileQueue = dataFileQueue.then(writeDataFile).catch((e) => console.error('Không ghi được db/data.sql:', e.message));
+  return dataFileQueue;
+}
+
+// In thay đổi ra terminal rồi cập nhật db/data.sql.
+async function recordChange(action, table, row) {
+  console.log(`[${new Date().toLocaleTimeString('vi-VN')}] ${action} ${table} ${JSON.stringify(row)}`);
+  await saveDataFile();
 }
 
 class HttpError extends Error {
@@ -159,6 +191,7 @@ async function handleApi(req, res, url) {
     const { rows } = await pool.query(
       `insert into users (username, password_hash, display_name) values ($1, crypt($2, gen_salt('bf')), $3) returning id`,
       [username, password, display]);
+    await recordChange('INSERT', 'users', { id: rows[0].id, username, display_name: display });
     return send(res, 201, { token: await createSession(rows[0].id) });
   }
   if (first === 'login' && method === 'POST') {
@@ -183,6 +216,7 @@ async function handleApi(req, res, url) {
     if (name === '') throw new HttpError(400, 'Tên hiển thị không được để trống');
     if (b.theme) await pool.query('update users set theme = $1 where id = $2', [b.theme, user.id]);
     if (name) await pool.query('update users set display_name = $1 where id = $2', [name, user.id]);
+    if (b.theme || name) await recordChange('UPDATE', 'users', { id: user.id, theme: b.theme || undefined, display_name: name || undefined });
     return send(res, 200, { ok: true });
   }
   // Xóa tài khoản: phải nhập đúng mật khẩu. Mọi bảng có user_id ... on delete cascade,
@@ -192,6 +226,7 @@ async function handleApi(req, res, url) {
     const { rowCount } = await pool.query(
       'delete from users where id = $1 and password_hash = crypt($2, password_hash)', [user.id, String(b.password || '')]);
     if (!rowCount) throw new HttpError(400, 'Mật khẩu không đúng');
+    await recordChange('DELETE', 'users', { id: user.id, username: user.username });
     return send(res, 200, { ok: true });
   }
   if (first === 'bootstrap' && method === 'GET') {
@@ -225,6 +260,7 @@ async function handleApi(req, res, url) {
     const vals = [user.id, ...Object.values(fields)];
     const { rows } = await pool.query(
       `insert into ${resource.table} (${cols.join(', ')}) values (${cols.map((_, i) => '$' + (i + 1)).join(', ')}) returning *`, vals);
+    await recordChange('INSERT', resource.table, rows[0]);
     return send(res, 201, rows[0]);
   }
   if (method === 'PATCH' && id) {
@@ -238,11 +274,13 @@ async function handleApi(req, res, url) {
       `update ${resource.table} set ${sets} where id = $${keys.length + 1} and user_id = $${keys.length + 2} returning *`,
       [...Object.values(fields), id, user.id]);
     if (!rows[0]) throw new HttpError(404, 'Không tìm thấy');
+    await recordChange('UPDATE', resource.table, rows[0]);
     return send(res, 200, rows[0]);
   }
   if (method === 'DELETE' && id) {
-    const { rowCount } = await pool.query(`delete from ${resource.table} where id = $1 and user_id = $2`, [id, user.id]);
-    if (!rowCount) throw new HttpError(404, 'Không tìm thấy');
+    const { rows } = await pool.query(`delete from ${resource.table} where id = $1 and user_id = $2 returning *`, [id, user.id]);
+    if (!rows[0]) throw new HttpError(404, 'Không tìm thấy');
+    await recordChange('DELETE', resource.table, rows[0]);
     return send(res, 200, { ok: true });
   }
   throw new HttpError(405, 'Không hỗ trợ');
@@ -284,4 +322,7 @@ http.createServer(async (req, res) => {
     console.error(e);
     send(res, 500, { error: 'Lỗi máy chủ: ' + e.message });
   }
-}).listen(PORT, () => console.log(`FlowSpace chạy tại http://localhost:${PORT}  (DB: ${DATABASE_URL.replace(/:[^:@/]*@/, ':***@')})`));
+}).listen(PORT, () => {
+  console.log(`FlowSpace chạy tại http://localhost:${PORT}  (DB: ${DATABASE_URL.replace(/:[^:@/]*@/, ':***@')})`);
+  saveDataFile();
+});
