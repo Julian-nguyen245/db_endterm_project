@@ -17,3 +17,4 @@ report/*.lot
 report/*.synctex.gz
 report/main-blx.bib
 report/.tmp/
+db/data.sql
